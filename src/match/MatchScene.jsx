@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { Suspense, useEffect, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { MathUtils } from 'three';
 import Ball from './Ball';
@@ -9,9 +9,10 @@ import { advance, match } from './state';
 
 const NIGHT = '#06140f';
 
-const PASCHAL = { shirt: '#fb8c0a', shorts: '#11261d', socks: '#fb8c0a', boots: '#f4f7ee', print: '#ffffff', skin: '#8d5a3c', hair: '#0d0907' };
-const DEFENDER = { shirt: '#0fa9c0', shorts: '#f4f7ee', socks: '#0fa9c0', boots: '#1a1a1a', print: '#ffffff', skin: '#c98f6b', hair: '#3a2114' };
-const KEEPER = { shirt: '#7c4ddb', sleeves: '#7c4ddb', shorts: '#2a1a52', socks: '#7c4ddb', boots: '#f4f7ee', gloves: '#e8ff5a', print: '#ffffff', skin: '#d9a883', hair: '#1b120d' };
+// Paschal against himself, in Nigeria's colours: green at home, white away.
+const HOME = { shirt: '#00a859', pattern: '#00944c', sleeve: '#ffffff', trim: '#ffffff', shorts: '#ffffff', socks: '#00a859', boots: '#ffffff' };
+const AWAY = { shirt: '#f6f8f4', pattern: '#e3ebe3', sleeve: '#00944c', trim: '#00753d', shorts: '#f6f8f4', socks: '#f6f8f4', boots: '#3a3a3a' };
+const AWAY_KEEPER = { ...AWAY, gloves: '#00a859' };
 
 // Plays the match forward and points the camera.
 const Director = ({ still }) => {
@@ -61,13 +62,17 @@ const MatchScene = ({ still }) => (
     <hemisphereLight args={['#dff5ff', '#1d5a33', 1.5]} />
     <directionalLight position={[-20, 16, 25]} intensity={1.4} color="#cfeaff" />
     <directionalLight position={[10, 10, -40]} intensity={1.1} color="#ffe2b8" />
-    <Director still={still} />
-    <Stadium still={still} />
-    <Footballer role="player" kit={PASCHAL} name="PASCHAL" number="10" />
-    <Footballer role="defender" kit={DEFENDER} name="BUG" number="404" />
-    <Footballer role="keeper" kit={KEEPER} name="DEADLINE" number="1" />
-    <Ball />
-    <Effects />
+    <Suspense fallback={null}>
+      <Footballer role="player" model="player" kit={HOME} name="PASCHAL" number="10" />
+      <Director still={still} />
+      <Stadium still={still} />
+      <Ball />
+      <Effects />
+    </Suspense>
+    <Suspense fallback={null}>
+      <Footballer role="defender" model="player" kit={AWAY} name="PASCHAL" number="10" />
+      <Footballer role="keeper" model="keeper" kit={AWAY_KEEPER} name="PASCHAL" number="1" />
+    </Suspense>
   </Canvas>
 );
 
