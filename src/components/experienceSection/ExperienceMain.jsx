@@ -1,5 +1,4 @@
 import React from 'react'
-import Stop from '../Stop'
 import AllExperience from './AllExperience'
 
 const stats = [
@@ -10,8 +9,8 @@ const stats = [
 
 const ExperienceMain = () => {
   return (
-    <Stop id='experience' right panel>
-      <h2 className='section-title mb-4'>Experience</h2>
+    <div className='page-inner'><div className='panel'>
+      <h2 tabIndex={-1} className='section-title mb-4'>Experience</h2>
       <p className='text-white'>
         I approach development with a <span className='font-bold'>ship-fast, iterate-often mindset</span>—I
         build MVPs, get them in users' hands, and improve based on real feedback rather than waiting for perfection.
@@ -21,17 +20,17 @@ const ExperienceMain = () => {
         real problems</span> and seeing people actually use what I build, whether that's helping someone discover events
         in their city or saving a business owner hours on repetitive tasks.
       </p>
-      <p className='text-orange font-bold text-xl mt-6'>Since 2022</p>
+      <p className='font-bold text-xl mt-6'>Since 2022</p>
       <ul className='flex gap-8 mt-2 mb-8'>
         {stats.map((stat)=>(
           <li key={stat.text} className='text-white'>
-            <span className='block text-4xl font-bold text-cyan'>{stat.number}</span>
+            <span className='block text-4xl font-bold text-orange'>{stat.number}</span>
             {stat.text}
           </li>
         ))}
       </ul>
       <AllExperience />
-    </Stop>
+    </div></div>
   )
 }
 

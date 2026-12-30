@@ -1,12 +1,11 @@
 import React from 'react'
-import Stop from '../Stop'
 import AboutMeText from './AboutMeText';
 
 const AboutMeMain = () => {
   return (
-    <Stop id='about' right panel>
+    <div className='page-inner'><div className='panel'>
       <AboutMeText />
-    </Stop>
+    </div></div>
   );
 };
 

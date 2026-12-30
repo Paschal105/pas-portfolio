@@ -1,10 +1,10 @@
 import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { IcosahedronGeometry, Quaternion, Vector3 } from 'three';
-import { ballCurve, journey, LAST } from './path';
-import { COLORS } from './textures';
+import { BALL } from './moves';
+import { match } from './state';
 
-const RADIUS = 0.6;
+const RADIUS = BALL;
 const UP = new Vector3(0, 1, 0);
 
 // Directions of the 12 pentagons and 20 hexagons of a football.
@@ -49,47 +49,37 @@ function paintPanels(shader) {
         if (d > best) { second = best; best = d; pent = 0.0; } else if (d > second) second = d;
       }
       float seam = smoothstep(0.008, 0.02, best - second);
-      vec3 panel = mix(vec3(0.88, 0.76, 0.69), vec3(0.012, 0.01, 0.009), pent);
+      vec3 panel = mix(vec3(0.92, 0.94, 0.9), vec3(0.012, 0.01, 0.009), pent);
       diffuseColor.rgb = mix(vec3(0.02, 0.016, 0.014), panel, seam);`,
     );
 }
 
-const Ball = ({ still }) => {
+const Ball = () => {
   const mesh = useRef();
   const tmp = useMemo(
     () => ({ next: new Vector3(), move: new Vector3(), axis: new Vector3(), spin: new Quaternion() }),
     [],
   );
 
-  useFrame((_, dt) => {
+  useFrame(() => {
+    if (!match.now) return;
     const { next, move, axis, spin } = tmp;
-    // In flight the ball pulls slightly ahead of the camera.
-    const flight = Math.sin((journey.u % 1) * Math.PI);
-    ballCurve.at(Math.min(journey.u + 0.05 * flight, LAST), next);
-    next.y += flight * 0.8;
-
+    const [x, y, f] = match.now.ball;
+    next.set(x, y, -f);
     move.subVectors(next, mesh.current.position);
     mesh.current.position.copy(next);
-    if (still) return;
+    move.y = 0;
     const distance = move.length();
-    if (distance > 0.001) {
-      axis.crossVectors(UP, move).normalize();
-      spin.setFromAxisAngle(axis, Math.min(distance / RADIUS, 0.5));
-    } else {
-      spin.setFromAxisAngle(UP, dt * 0.5);
-    }
+    if (distance < 0.0005 || distance > 3) return;
+    axis.crossVectors(UP, move).normalize();
+    spin.setFromAxisAngle(axis, Math.min(distance / RADIUS, 0.6));
     mesh.current.quaternion.premultiply(spin);
   });
 
   return (
-    <mesh ref={mesh}>
-      <sphereGeometry args={[RADIUS, 48, 32]} />
-      <meshStandardMaterial
-        roughness={0.45}
-        emissive={COLORS.brown}
-        emissiveIntensity={0.15}
-        onBeforeCompile={paintPanels}
-      />
+    <mesh ref={mesh} castShadow>
+      <sphereGeometry args={[RADIUS, 40, 28]} />
+      <meshStandardMaterial roughness={0.4} onBeforeCompile={paintPanels} />
     </mesh>
   );
 };

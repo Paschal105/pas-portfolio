@@ -1,12 +1,11 @@
 import React from 'react'
-import Stop from '../Stop'
 import HeroText from './HeroText'
 
-const HeroMain = () => {
+const HeroMain = ({ onKickOff }) => {
   return (
-    <Stop id='home'>
-      <HeroText/>
-    </Stop>
+    <div className='page-inner'>
+      <HeroText onKickOff={onKickOff}/>
+    </div>
   )
 }
 

@@ -58,7 +58,7 @@ const ContactForm = () => {
           type="text" 
           placeholder='Your Name' 
           required 
-          className='h-12 rounded-lg bg-lightBrown w-full placeholder:text-white/70 px-2' 
+          className='h-12 rounded-lg bg-white/10 border border-white/25 w-full placeholder:text-white/70 px-2' 
           value={name} 
           onChange={handleName}
         />
@@ -68,7 +68,7 @@ const ContactForm = () => {
           type="email" 
           placeholder='Your Email' 
           required 
-          className='h-12 rounded-lg bg-lightBrown w-full placeholder:text-white/70 px-2' 
+          className='h-12 rounded-lg bg-white/10 border border-white/25 w-full placeholder:text-white/70 px-2' 
           value={email} 
           onChange={handleEmail}
         />
@@ -76,20 +76,20 @@ const ContactForm = () => {
           name='message' 
           aria-label='Message'
           placeholder='Message' 
-          rows='5' 
+          rows='4' 
           required 
-          className='rounded-lg bg-lightBrown w-full placeholder:text-white/70 p-2' 
+          className='rounded-lg bg-white/10 border border-white/25 w-full placeholder:text-white/70 p-2' 
           value={message} 
           onChange={handleMessage}
         />
         <button 
           type='submit' 
           disabled={status === 'sending'}
-          className='w-full rounded-lg border border-cyan text-black h-12 font-bold text-xl hover:bg-orange hover:border-orange bg-cyan transition-all duration-500'
+          className='w-full rounded-lg bg-orange text-night h-12 font-display font-bold uppercase text-2xl hover:bg-white transition-all duration-500'
         >
           {status === 'sending' ? 'Sending...' : 'Send'}
         </button>
-        <p role='status' className={status === 'failed' ? 'text-orange' : 'text-cyan'}>
+        <p role='status' className={status === 'failed' ? 'text-orange' : ''}>
           {status === 'sent' && 'Message sent!'}
           {status === 'failed' && 'Your message was not sent. Please try again, or email me directly.'}
         </p>

@@ -3,7 +3,7 @@ import React from 'react'
 const AboutMeText = () => {
   return (
     <div className='flex flex-col items-start gap-4'>
-        <h2 className='section-title'>About Me</h2>
+        <h2 tabIndex={-1} className='section-title'>About Me</h2>
         <p className='text-white'> 
           I'm a software developer building full-stack web applications with React, Next.js and AI integration.
           I'm currently developing <span className='font-bold text-white'>Pulse</span>, an event discovery 
@@ -29,8 +29,6 @@ const AboutMeText = () => {
           Outside of tech, I play semi-pro soccer and create media content. Both taught me the importance 
           of collaboration, attention to detail, and iterating toward excellence.
         </p>
-
-        <a href='#projects' className='border border-orange rounded-full py-2 px-5 text-lg mt-2 text-white hover:bg-orange hover:text-black transition-colors duration-300'>My Projects</a>
     </div>
   );
 };

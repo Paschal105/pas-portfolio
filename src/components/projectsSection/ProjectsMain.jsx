@@ -1,8 +1,6 @@
 import React from 'react'
-import Stop from '../Stop'
 import SingleProject from './SingleProject'
 
-// Each project has a matching 3D scene, in the same order, in src/journey/Stations.jsx
 const projects = [
     {
         name:"Code Buddy",
@@ -28,13 +26,15 @@ const projects = [
 
 const ProjectsMain = () => {
   return (
-    <div id='projects'>
-        {projects.map((project, index)=>(
-            <Stop key={project.name} right={index % 2 === 1}>
-                {index === 0 && <h2 className='section-title mb-6'>Projects</h2>}
-                <SingleProject {...project}/>
-            </Stop>
-        ))}
+    <div className='page-inner'>
+      <div className='panel'>
+        <h2 tabIndex={-1} className='section-title mb-5'>Projects</h2>
+        <ul>
+          {projects.map((project)=>(
+            <SingleProject key={project.name} {...project}/>
+          ))}
+        </ul>
+      </div>
     </div>
   )
 }

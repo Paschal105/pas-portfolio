@@ -1,13 +1,10 @@
 import React from 'react'
 
-const NavbarLogo = () => {
+const NavbarLogo = ({ onClick }) => {
   return (
-    <div>
-        <h1 className="text-white text-2xl sm:hidden md:block">
-           Paschal Ojatabu
-        </h1> 
-        <h1 className='text-white font-special font-extrabold text-4xl sm:block md:hidden'>PO</h1>
-    </div>
+    <button type='button' onClick={onClick} className='font-display font-bold uppercase text-2xl py-2'>
+      Paschal Ojatabu
+    </button>
   );
 };
 

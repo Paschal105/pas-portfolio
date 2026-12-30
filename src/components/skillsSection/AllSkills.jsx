@@ -49,8 +49,7 @@ const AllSkills = () => {
     <ul className='grid grid-cols-2 gap-x-6 gap-y-3 mt-6'>
       {skills.map((item)=>(
         <li key={item.skill} className='flex items-center gap-3 text-white text-lg'>
-          {/* The 3D scene draws its skill tokens from these icons. */}
-          <span data-skill-icon className='text-3xl text-orange'><item.icon/></span>
+          <span className='text-3xl text-orange'><item.icon/></span>
           {item.skill}
         </li>
       ))}
