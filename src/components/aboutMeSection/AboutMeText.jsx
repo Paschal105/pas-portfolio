@@ -5,7 +5,8 @@ const AboutMeText = () => {
     <div className='flex flex-col items-start gap-4'>
         <h2 tabIndex={-1} className='section-title'>About Me</h2>
         <p className='text-xl font-bold'>
-          I'm a full-stack software engineer who builds AI-powered web apps and takes them from first idea to production.
+          I'm a full-stack software engineer who brings creativity to code. I have fun with programming and use it
+          to solve real-world problems.
         </p>
         <p>
           Right now I'm building <strong>Nesci</strong>, an event discovery app made with Next.js, TypeScript and
@@ -19,7 +20,7 @@ const AboutMeText = () => {
         </p>
         <p>
           Outside of tech, I play semi-pro soccer and create media content. Both taught me to work as a team,
-          sweat the details and keep improving.
+          sweat the details and keep improving. They're also why this portfolio is a soccer match.
         </p>
         <p className='text-lg font-bold text-orange'>I'm looking for a full-time software engineering role.</p>
         <div className='flex flex-wrap gap-3'>
