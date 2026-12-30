@@ -6,12 +6,12 @@ export const GOAL = { width: 7.32, height: 2.44, depth: 2, f: 52.5 };
 // Where the player waits on each page, in metres up the pitch from the centre spot.
 export const STOPS = [0, 6, 15, 24, 33, 33];
 const STEP = 9;
-const CELEBRATE = 9.4;
+const CELEBRATE = 13.4;
 
 // Camera: [x, y, f, look x, look y, look f, lens angle]
 const REST = [0.9, 1.25, 4.7, 0, 0.92, 0, 34];
 const shifted = (f) => REST.map((v, i) => (i === 2 || i === 5 ? v + f : v));
-const FINALE = [-0.9, 1.5, 3.7, 0.1, 1.25, CELEBRATE, 38];
+const FINALE = [-0.9, 1.2, CELEBRATE - 5.7, 0.1, 1.25, CELEBRATE, 38];
 
 const mixBall = (a, b, w) => a.map((v, i) => lerp(v, b[i], w));
 
@@ -66,12 +66,12 @@ function juggling(time) {
   return { player, ball: [lerp(side, -side, s) * 0.13, 0.62 + 2.6 * s * (1 - s), 0.46] };
 }
 
+// Holding the landing of the "siuuu", chest out and breathing hard.
 function celebrating(time) {
-  const hop = Math.abs(Math.sin(time * 4.2));
+  const breath = Math.sin(time * 3.2);
   const player = {
-    ...POSES.joy, y: 0.24 * hop, f: CELEBRATE, yaw: Math.PI,
-    toeL: 0.8 * hop, toeR: 0.8 * hop,
-    armL: [0.1, 2.5 + 0.2 * Math.sin(time * 8.4), 0.15], armR: [0.1, 2.5 - 0.2 * Math.sin(time * 8.4), 0.15],
+    ...POSES.siu, f: CELEBRATE, yaw: Math.PI, hip: POSES.siu.hip + 0.006 * breath, lean: POSES.siu.lean - 0.02 * breath,
+    armL: [-0.5, 0.62 + 0.03 * breath, 0.08], armR: [-0.5, 0.62 + 0.03 * breath, 0.08], headYaw: 0.12 * Math.sin(time * 0.7),
   };
   return { player, ball: [2.35, BALL, GOAL.f - STOPS[5] + 1.5] };
 }
@@ -243,15 +243,18 @@ export const SHOT = { strike: 2.2, goal: 3.0, target: [2.6, 1.85, NET + 1.75] };
 
 const oneOnOne = {
   name: 'One on one',
-  duration: 6.6,
+  duration: 7.5,
   slow: [2.05, 3.05],
   caption: [0.5, 2],
-  goalCaption: [3.05, 6],
+  goal: SHOT.goal,
+  goalCaption: [3.05, 4.6],
+  shout: 5.32, // the crowd joins in as he lands
+  shoutCaption: [5.34, 7.2],
   touches: [0.35, 0.9, 1.4, 2.2],
   sample(t) {
     const path = track(
       [0, [0, 0, 0]], [0.3, [0, 0.1, 0]], [1.1, [-0.3, 3.2, 0]], [1.8, [0.1, 6.6, 0]], [2.15, [0.15, 7.75, -0.12]],
-      [2.6, [0.12, 8.2, -0.1]], [3.3, [0.1, 8.6, 0]], [3.9, [0.1, 9.2, -0.3]], [4.6, [0, CELEBRATE, -Math.PI]],
+      [2.6, [0.12, 8.2, -0.1]], [3.15, [0.1, 8.7, 0]], [4.7, [0.02, CELEBRATE - 0.75, 0]], [5.35, [0, CELEBRATE, -Math.PI]],
     );
     let player = travel(path, t);
     const place = { x: player.x, f: player.f, yaw: player.yaw };
@@ -259,9 +262,12 @@ const oneOnOne = {
     shape(POSES.windUp, bump(t, 1.86, 2.06, 2.1, 2.2));
     shape(POSES.strike, bump(t, 2.1, 2.2, 2.22, 2.36));
     shape(POSES.follow, bump(t, 2.22, 2.42, 2.55, 2.95));
-    const joy = smooth(t, 3.2, 3.7);
-    shape(POSES.joy, joy);
-    player.y = joy * 0.4 * Math.abs(Math.sin((t - 3.2) * 3.4)) * (1 - smooth(t, 5.6, 6.4));
+    // Run up, jump, half a turn in the air, and land facing the camera.
+    const air = clamp((t - 4.72) / 0.64);
+    shape(POSES.leap, smooth(t, 4.62, 4.88));
+    shape(POSES.land, smooth(t, 5.14, 5.36));
+    shape(POSES.siu, smooth(t, 5.42, 5.75));
+    player.y = 4 * 0.52 * air * (1 - air);
 
     const { strike, goal, target } = SHOT;
     const spot = [0.22, BALL, 8.28];
@@ -302,10 +308,11 @@ const oneOnOne = {
       [1.9, [1.7, 0.75, 4.6, 0.3, 0.95, 10, 44]],
       [2.4, [1.6, 0.6, 5.9, 0.7, 1.1, 13, 46]],
       [2.95, [1.3, 0.8, 12.2, 1.5, 1.15, 19, 46]],
-      [3.45, [1.4, 0.9, 12.8, 1.5, 1.1, 19, 44]],
-      [4.1, [2.9, 1.2, 8.6, 0.5, 1.1, 12.5, 44]],
-      [4.8, [1.4, 1.2, 4.4, 0.1, 1.15, 9.6, 40]],
-      [6.6, FINALE],
+      [3.4, [1.4, 0.9, 12.6, 1.5, 1.1, 19, 44]],
+      [4.2, [2.6, 1, 8.6, 0.6, 1.1, 14, 46]],
+      [5, [0.7, 0.7, CELEBRATE - 4.8, 0, 1.6, CELEBRATE, 48]],
+      [6.6, [0.1, 0.65, CELEBRATE - 4.4, 0, 1.65, CELEBRATE, 48]],
+      [7.5, FINALE],
     )(t);
     return { player, ball, keeper, camera };
   },

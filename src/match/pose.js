@@ -87,6 +87,18 @@ Object.assign(POSES, {
   joy: variant({
     hip: 0.88, lean: -0.08, armL: [0.1, 2.55, 0.15], armR: [0.1, 2.55, 0.15], headPitch: 0.15,
   }),
+  leap: variant({
+    hip: 0.93, lean: -0.1, footL: [-0.17, 0.24, -0.2], footR: [0.17, 0.2, -0.08], toeL: 0.9, toeR: 0.8,
+    armL: [0.25, 2.5, 0.35], armR: [0.25, 2.5, 0.35], headPitch: 0.1,
+  }),
+  land: variant({
+    hip: 0.7, lean: 0.16, footL: [-0.4, 0.08, 0.02], footR: [0.4, 0.08, 0.02],
+    armL: [-0.5, 1.15, 0.1], armR: [-0.5, 1.15, 0.1], headPitch: 0,
+  }),
+  siu: variant({
+    hip: 0.8, lean: -0.13, footL: [-0.42, 0.08, 0], footR: [0.42, 0.08, 0],
+    armL: [-0.5, 0.62, 0.08], armR: [-0.5, 0.62, 0.08], headPitch: 0.16,
+  }),
 });
 
 const mixAngle = (a, b, w) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * w;

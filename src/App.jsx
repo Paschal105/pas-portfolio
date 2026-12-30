@@ -5,9 +5,11 @@ import ExperienceMain from './components/experienceSection/ExperienceMain';
 import HeroMain from './components/heroSection/HeroMain';
 import NavbarMain from './components/navbar/NavbarMain';
 import PageControls from './components/PageControls';
+import SoundButton from './components/SoundButton';
 import ProjectsMain from './components/projectsSection/ProjectsMain';
 import SkillsMain from './components/skillsSection/SkillsMain';
 import Match from './match/Match';
+import { cutSound, followSound, setSound, settleSound, soundOn, startSound, wakeSound } from './match/sound';
 import { cutTo, match, play } from './match/state';
 
 // Page order is also the order of the moves in match/moves.js
@@ -31,6 +33,7 @@ function App() {
   const [playing, setPlaying] = useState(false);
   const [wiping, setWiping] = useState(false);
   const [caption, setCaption] = useState(null);
+  const [sound, setSoundState] = useState(soundOn);
   const busy = useRef(false);
   const timers = useRef([]);
   const pages = useRef(null);
@@ -55,6 +58,7 @@ function App() {
     timers.current = [
       setTimeout(() => {
         cutTo(next);
+        settleSound();
         show(next, options);
       }, COVERED),
       setTimeout(() => {
@@ -63,6 +67,11 @@ function App() {
       }, WIPE),
     ];
   }, [show]);
+
+  const toggleSound = () => {
+    setSound(!sound);
+    setSoundState(!sound);
+  };
 
   const goTo = (next) => {
     if (!busy.current && next !== page) wipeTo(next);
@@ -76,10 +85,13 @@ function App() {
       return;
     }
     busy.current = true;
+    wakeSound();
+    startSound(from);
     let wiped = false;
     match.onProgress = (t, move) => {
+      followSound(t, move);
       const within = (range) => range && t >= range[0] && t < range[1];
-      setCaption(within(move.goalCaption) ? 'GOAL!' : within(move.caption) ? move.name : null);
+      setCaption(within(move.shoutCaption) ? 'SIUUU!' : within(move.goalCaption) ? 'GOAL!' : within(move.caption) ? move.name : null);
       if (move.wipeAt && t >= move.wipeAt && !wiped) {
         wiped = true;
         wipeTo(from + 1);
@@ -87,6 +99,7 @@ function App() {
     };
     match.onDone = () => {
       busy.current = false;
+      settleSound();
       show(from + 1);
     };
     setPlaying(true);
@@ -96,6 +109,7 @@ function App() {
   const skip = () => {
     const next = match.index + 1;
     if (wiping) return;
+    cutSound();
     cutTo(next);
     busy.current = false;
     show(next);
@@ -132,7 +146,9 @@ function App() {
     <div className="font-body text-white">
       <Match still={still} />
       <div inert={playing} className={`transition-opacity duration-300 ${playing ? 'opacity-0' : ''}`}>
-        <NavbarMain pages={PAGES} page={page} goTo={goTo} />
+        <NavbarMain pages={PAGES} page={page} goTo={goTo}>
+          {!still && <SoundButton on={sound} onClick={toggleSound} />}
+        </NavbarMain>
         <main ref={pages}>
           {/* eslint-disable-next-line no-unused-vars */}
           {PAGES.map(({ id, Page }, i) => (
@@ -153,8 +169,11 @@ function App() {
       </div>
       {playing && (
         <>
-          <p key={caption} className={`caption ${caption === 'GOAL!' ? 'caption-goal' : ''}`} aria-live="polite">{caption}</p>
-          <button type="button" onClick={skip} className="button-quiet fixed right-4 bottom-4 z-40">Skip</button>
+          <p key={caption} className={`caption ${caption?.endsWith('!') ? 'caption-goal' : ''}`} aria-live="polite">{caption}</p>
+          <div className="fixed right-4 bottom-4 z-40 flex items-center gap-2">
+            <SoundButton on={sound} onClick={toggleSound} />
+            <button type="button" onClick={skip} className="button-quiet">Skip</button>
+          </div>
         </>
       )}
       {wiping && (

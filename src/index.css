@@ -76,7 +76,7 @@ h1:focus, h2:focus{
     }
     .wipe i:nth-child(1){ @apply bg-white; }
     .wipe i:nth-child(2){ @apply bg-pitch; animation-delay: 0.03s; animation-duration: 0.92s; }
-    .wipe i:nth-child(3){ @apply bg-orange; animation-delay: 0.06s; animation-duration: 0.89s; }
+    .wipe i:nth-child(3){ @apply bg-[#00a859]; animation-delay: 0.06s; animation-duration: 0.89s; }
     .wipe i:nth-child(4){
         animation-delay: 0.06s;
         animation-duration: 0.89s;

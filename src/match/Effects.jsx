@@ -51,7 +51,7 @@ const Trail = () => {
 };
 
 const PIECES = 420;
-const KINDS = { grass: ['#2f9a4a', '#46b85f', '#1f6b34'], confetti: ['#fb9718', '#f4f7ee', '#15d1e9', '#ffd23f'] };
+const KINDS = { grass: ['#2f9a4a', '#46b85f', '#1f6b34'], confetti: ['#00a859', '#f4f7ee', '#fb9718', '#f4f7ee'] };
 
 // Grass kicked up by the boots, and confetti for the goal.
 const Pieces = () => {

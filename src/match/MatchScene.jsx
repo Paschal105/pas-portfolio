@@ -5,6 +5,7 @@ import Ball from './Ball';
 import Effects from './Effects';
 import Footballer from './Footballer';
 import Stadium from './Stadium';
+import { preloadSound } from './sound';
 import { advance, match } from './state';
 
 const NIGHT = '#06140f';
@@ -23,8 +24,9 @@ const Director = ({ still }) => {
 
   useEffect(() => {
     match.ready = true;
+    if (!still) preloadSound();
     return () => { match.ready = false; };
-  }, []);
+  }, [still]);
 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05);
