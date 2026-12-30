@@ -1,7 +1,6 @@
 import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { AdditiveBlending, Color, Object3D, Vector3 } from 'three';
-import { SHOT, STOPS } from './moves';
 import { match } from './state';
 
 const TRAIL = 60;
@@ -92,7 +91,7 @@ const Pieces = () => {
       const passed = (time) => s.t < time && match.t >= time;
       const [x, , f] = match.now.ball;
       match.move.touches.forEach((time) => passed(time) && burst('grass', 22, [x, 0.04, f], 1.2, 2.2));
-      if (match.index === STOPS.length - 2 && passed(SHOT.goal)) {
+      if (match.move.shot && passed(match.move.shot.goal)) {
         for (const side of [-1, 1]) burst('confetti', 130, [side * 4.6, 0.3, 51], 3.6, 8);
       }
       s.t = match.t;

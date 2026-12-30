@@ -10,7 +10,7 @@ import ProjectsMain from './components/projectsSection/ProjectsMain';
 import SkillsMain from './components/skillsSection/SkillsMain';
 import Match from './match/Match';
 import { cutSound, followSound, setSound, settleSound, soundOn, startSound, wakeSound } from './match/sound';
-import { cutTo, match, play } from './match/state';
+import { cutTo, match, play, playIdle } from './match/state';
 
 // Page order is also the order of the moves in match/moves.js
 const PAGES = [
@@ -24,6 +24,10 @@ const PAGES = [
 const LAST = PAGES.length - 1;
 const COVERED = 420; // ms until the wipe hides the whole screen
 const WIPE = 950;
+// How long someone reads a page before he starts doing his own thing, and the
+// pause before the next one. TODO: 5 minutes for the real site; 2 while testing.
+const RESTLESS = 2 * 60 * 1000;
+const PAUSE = 30 * 1000;
 
 const pageFromHash = () => Math.max(0, PAGES.findIndex((p) => p.id === window.location.hash.slice(1)));
 const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -90,8 +94,8 @@ function App() {
     let wiped = false;
     match.onProgress = (t, move) => {
       followSound(t, move);
-      const within = (range) => range && t >= range[0] && t < range[1];
-      setCaption(within(move.shoutCaption) ? 'SIUUU!' : within(move.goalCaption) ? 'GOAL!' : within(move.caption) ? move.name : null);
+      const within = ([a, b]) => t >= a && t < b;
+      setCaption(move.captions?.find(within)?.[2] ?? null);
       if (move.wipeAt && t >= move.wipeAt && !wiped) {
         wiped = true;
         wipeTo(from + 1);
@@ -110,7 +114,7 @@ function App() {
     const next = match.index + 1;
     if (wiping) return;
     cutSound();
-    cutTo(next);
+    cutTo(next, match.move?.after);
     busy.current = false;
     show(next);
   };
@@ -120,6 +124,29 @@ function App() {
     cutTo(LAST - 1);
     playFrom(LAST - 1);
   };
+
+  // Someone staying on a page gets a show, without anything covering the text.
+  useEffect(() => {
+    if (still || playing) return;
+    let timer;
+    const wait = (ms) => {
+      timer = setTimeout(() => {
+        if (busy.current || match.move || !match.ready || document.hidden) {
+          wait(PAUSE);
+          return;
+        }
+        startSound();
+        match.onProgress = (t, move) => followSound(t, move, true);
+        match.onDone = () => {
+          settleSound();
+          wait(PAUSE);
+        };
+        playIdle();
+      }, ms);
+    };
+    wait(RESTLESS);
+    return () => clearTimeout(timer);
+  }, [page, playing]);
 
   // A new page starts at its top, with its heading read out to screen readers.
   const shown = useRef(page);

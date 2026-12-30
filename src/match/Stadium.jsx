@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { AdditiveBlending, BufferAttribute, CanvasTexture, Color, RepeatWrapping, SRGBColorSpace } from 'three';
-import { GOAL, SHOT, STOPS } from './moves';
+import { GOAL } from './moves';
 import { clamp } from './pose';
 import { match } from './state';
 
@@ -241,19 +241,21 @@ const Goal = ({ end = 1 }) => {
   const geometry = useRef();
   const flat = useMemo(netLines, []);
   const pushed = useRef(0);
+  const hit = useRef([0, 0]);
   useLayoutEffect(() => {
     geometry.current.setAttribute('position', new BufferAttribute(flat.slice(), 3));
   }, [flat]);
   useFrame(() => {
     if (end < 0) return;
     // The net gives when the ball arrives, then springs back.
-    const shot = match.move && match.index === STOPS.length - 2;
-    const s = shot ? match.t - SHOT.goal + 0.08 : -1;
+    const shot = match.move?.shot;
+    const s = shot ? match.t - shot.goal + 0.08 : -1;
     const push = s > 0 ? clamp(s / 0.12) * Math.exp(-s * 1.4) * (0.75 + 0.35 * Math.cos(s * 9)) : 0;
     if (push < 0.002 && pushed.current < 0.002) return;
     pushed.current = push;
     const { array } = geometry.current.attributes.position;
-    const [bx, by] = SHOT.target;
+    if (shot) hit.current = shot.target;
+    const [bx, by] = hit.current;
     for (let i = 0; i < flat.length; i += 3) {
       if (flat[i + 2] > -depth + 0.01) continue;
       const d = (flat[i] - bx) ** 2 + (flat[i + 1] - by) ** 2;

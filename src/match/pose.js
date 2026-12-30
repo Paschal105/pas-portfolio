@@ -87,6 +87,26 @@ Object.assign(POSES, {
   joy: variant({
     hip: 0.88, lean: -0.08, armL: [0.1, 2.55, 0.15], armR: [0.1, 2.55, 0.15], headPitch: 0.15,
   }),
+  slide: variant({
+    hip: 0.3, lean: -0.55, footL: [-0.2, 0.12, 0.35], footR: [0.12, 0.13, 0.98], toeL: -0.3, toeR: -0.3,
+    armL: [-0.9, 0.5, 0.1], armR: [-0.5, 1.2, 0.3], headPitch: 0.1,
+  }),
+  trip: variant({
+    hip: 0.62, lean: 0.95, footL: [-0.12, 0.38, -0.62], footR: [0.12, 0.3, -0.45], toeL: 1.2, toeR: 1.1,
+    armL: [1.7, 0.4, 0.4], armR: [1.9, 0.4, 0.3], headPitch: 0.3,
+  }),
+  hurt: variant({
+    hip: 0.15, lean: 0.35, footL: [-0.24, 0.1, 0.8], footR: [0.14, 0.09, 0.42],
+    toeL: -0.8, toeR: -0.4, armL: [0.9, 0.1, 0.5], armR: [1.1, -0.05, 0.5], headPitch: -0.1,
+  }),
+  despair: variant({
+    hip: 0.86, lean: -0.06, armL: [2.35, 0.55, 2.15], armR: [2.35, 0.55, 2.15], headPitch: -0.25,
+  }),
+  protest: variant({
+    hip: 0.86, lean: 0.1, armL: [0.55, 0.45, 1.25], armR: [0.55, 0.45, 1.25],
+  }),
+  calling: variant({ hip: 0.86, armL: [0.2, 2.6, 0.2], armR: [0.4, 0.5, 0.9] }),
+  wall: variant({ footL: [-0.1, 0.08, 0], footR: [0.1, 0.08, 0.02], armL: [0.4, -0.12, 0.45], armR: [0.4, -0.12, 0.45] }),
   leap: variant({
     hip: 0.93, lean: -0.1, footL: [-0.17, 0.24, -0.2], footR: [0.17, 0.2, -0.08], toeL: 0.9, toeR: 0.8,
     armL: [0.25, 2.5, 0.35], armR: [0.25, 2.5, 0.35], headPitch: 0.1,

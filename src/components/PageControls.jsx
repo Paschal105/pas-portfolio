@@ -14,7 +14,7 @@ const PageControls = ({ pages, page, onBack, onNext, onReplay }) => {
       )}
       {!next && onReplay && (
         <button type='button' onClick={onReplay} className='button-main'>
-          Replay the goal <LuRotateCcw />
+          Play it again <LuRotateCcw />
         </button>
       )}
     </div>

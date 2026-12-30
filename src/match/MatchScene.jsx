@@ -38,7 +38,7 @@ const Director = ({ still }) => {
     camera.fov = wide ? angle : angle + 14;
 
     // On a page the player stands beside the text; during a move he gets the whole screen.
-    aside.current = still ? 1 : MathUtils.damp(aside.current, match.move ? 0 : 1, 5, dt);
+    aside.current = still ? 1 : MathUtils.damp(aside.current, match.move && !match.idle ? 0 : 1, 5, dt);
     const w = aside.current;
     camera.setViewOffset(size.width, size.height, wide ? -0.24 * size.width * w : 0, wide ? 0 : 0.2 * size.height * w, size.width, size.height);
 
@@ -73,6 +73,9 @@ const MatchScene = ({ still }) => (
     </Suspense>
     <Suspense fallback={null}>
       <Footballer role="defender" model="player" kit={AWAY} name="PASCHAL" number="10" />
+      <Footballer role="mate" model="player" kit={HOME} name="PASCHAL" number="7" />
+      <Footballer role="second" model="player" kit={AWAY} name="PASCHAL" number="4" />
+      <Footballer role="third" model="player" kit={AWAY} name="PASCHAL" number="8" />
       <Footballer role="keeper" model="keeper" kit={AWAY_KEEPER} name="PASCHAL" number="1" />
     </Suspense>
   </Canvas>

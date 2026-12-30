@@ -1,7 +1,5 @@
-import { SHOT } from './moves';
-
 // Stadium sound. Browsers only allow it after a click, so it starts at kick-off.
-const FILES = ['crowd', 'cheer', 'siu', 'whistle', 'kick'];
+const FILES = ['crowd', 'cheer', 'siu', 'groan', 'whistle', 'kick'];
 const SEAM = 0.25; // the loops repeat this much at both ends, so they join cleanly
 const KEY = 'match-sound';
 
@@ -104,15 +102,24 @@ export function startSound(index) {
   if (index === 0) hit('whistle', 0.35);
 }
 
-export function followSound(t, move) {
+const during = (t, [from, until]) => t >= from && t < until;
+
+// Quieter when it is only something he does while a page is being read.
+export function followSound(t, move, idle = false) {
   const passed = (time) => last < time && t >= time;
-  move.touches.forEach((time) => passed(time) && hit('kick', time === SHOT.strike && move.goal ? 1 : 0.4));
-  if (move.shout && passed(move.shout)) hit('siu', 1);
+  const level = idle ? 0.5 : 1;
+  const { shot, touches, cues = [], loud = [], slow } = move;
+  touches.forEach((time) => passed(time) && hit('kick', (time === shot?.strike ? 1 : 0.4) * level));
+  cues.forEach(([time, name, volume]) => passed(time) && hit(name, volume * level));
   last = t;
 
-  if (move.goal && t >= move.goal) crowd(0.5, t < move.shout - 0.3 || t > move.shout + 0.9 ? 0.85 : 0.4, 0.12);
-  else if (move.slow && t >= move.slow[0] && t < move.slow[1] + 0.8) crowd(0.5, move.goal ? 0.3 : 0.6, 0.22);
-  else crowd(0.4, 0.05, 0.5);
+  const shouting = cues.some(([time, name]) => name !== 'kick' && during(t, [time - 0.3, time + 0.9]));
+  const swell = loud.find((range) => during(t, range));
+  if (shot && t >= shot.goal) crowd(0.5 * level, (shouting ? 0.4 : 0.85) * level, 0.12);
+  else if (shouting) crowd(0.4 * level, 0.1, 0.3);
+  else if (swell) crowd(0.5 * level, swell[2] * level, 0.25);
+  else if (slow && during(t, [slow[0], slow[1] + 0.8])) crowd(0.5, shot ? 0.3 : 0.6, 0.22);
+  else crowd(idle ? QUIET : 0.4, idle ? 0 : 0.05, 0.5);
 }
 
 export function settleSound() {
