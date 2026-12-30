@@ -2,7 +2,6 @@ import React from 'react'
 import AllExperience from './AllExperience'
 
 const stats = [
-  { number: '1+', text: 'Years' },
   { number: '10+', text: 'Projects' },
   { number: '100+', text: 'Users' },
 ];
