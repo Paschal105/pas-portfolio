@@ -4,34 +4,30 @@ const AboutMeText = () => {
   return (
     <div className='flex flex-col items-start gap-4'>
         <h2 tabIndex={-1} className='section-title'>About Me</h2>
-        <p className='text-white'> 
-          I'm a software developer building full-stack web applications with React, Next.js and AI integration.
-          I'm currently developing <span className='font-bold text-white'>Nesci</span>, an event discovery 
-          platform that helps users find local events through map-based filtering and trip planning. 
-          I'm architecting the database (PostgreSQL), building the frontend 
-          (Next.js/Tailwind), integrating APIs (Google Maps, Ticketmaster) and deploying to production with CI/CD pipelines.
-        </p >
-
-        <p className='text-white'>
-          I also build <span className='font-bold text-white'>AI-powered tools</span> for small business 
-          clients using Claude API—chat assistants, content generators, and email drafters that save 
-          hours of manual work. I love the challenge of taking a business problem and turning it into 
-          a polished, working solution.
+        <p className='text-xl font-bold'>
+          I'm a full-stack software engineer who builds AI-powered web apps and takes them from first idea to production.
         </p>
-
-        <p className='text-white'>
-          I graduated from UMass Lowell in 2024 with a CS degree and have been building ever since. 
-          I learn fast, take full ownership of projects, and ship with production quality in mind. 
-          Now I'm looking for a <span className='font-bold text-white'>full-time software engineering 
-          role</span> where I can bring this entrepreneurial mindset to a team solving meaningful problems.
+        <p>
+          Right now I'm building <strong>Nesci</strong>, an event discovery app made with Next.js, TypeScript and
+          PostgreSQL that puts 100+ real-time events on an interactive map. I also built
+          an <strong>AI customer service chatbot</strong> with the Claude API that answers in under 2 seconds.
         </p>
-        <p className='text-white'>
-          Outside of tech, I play semi-pro soccer and create media content. Both taught me the importance 
-          of collaboration, attention to detail, and iterating toward excellence.
+        <p>
+          I have a B.S. in Computer Science from <strong>UMass Lowell</strong> and I'm working toward my M.S.
+          at <strong>Georgia Tech</strong>. At <strong>Apple</strong>, I solve technical problems face to face every
+          day, so I know how to find the root cause and explain it clearly.
         </p>
+        <p>
+          Outside of tech, I play semi-pro soccer and create media content. Both taught me to work as a team,
+          sweat the details and keep improving.
+        </p>
+        <p className='text-lg font-bold text-orange'>I'm looking for a full-time software engineering role.</p>
+        <div className='flex flex-wrap gap-3'>
+          <a href='#contact' className='button-main'>Get in touch</a>
+          <a href='https://www.linkedin.com/in/paschal-ojatabu/' target='_blank' rel='noreferrer' className='button-quiet'>LinkedIn</a>
+        </div>
     </div>
   );
 };
 
 export default AboutMeText
-
