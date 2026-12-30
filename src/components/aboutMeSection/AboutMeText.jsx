@@ -6,10 +6,10 @@ const AboutMeText = () => {
         <h2 tabIndex={-1} className='section-title'>About Me</h2>
         <p className='text-white'> 
           I'm a software developer building full-stack web applications with React, Next.js and AI integration.
-          I'm currently developing <span className='font-bold text-white'>Pulse</span>, an event discovery 
+          I'm currently developing <span className='font-bold text-white'>Nesci</span>, an event discovery 
           platform that helps users find local events through map-based filtering and trip planning. 
           I'm architecting the database (PostgreSQL), building the frontend 
-          (Next.js/Tailwind), and integrating APIs (Google Maps, Eventbrite) and deploying to production with CI/CD pipelines.
+          (Next.js/Tailwind), integrating APIs (Google Maps, Ticketmaster) and deploying to production with CI/CD pipelines.
         </p >
 
         <p className='text-white'>

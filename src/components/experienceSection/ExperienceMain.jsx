@@ -20,8 +20,7 @@ const ExperienceMain = () => {
         real problems</span> and seeing people actually use what I build, whether that's helping someone discover events
         in their city or saving a business owner hours on repetitive tasks.
       </p>
-      <p className='font-bold text-xl mt-6'>Since 2022</p>
-      <ul className='flex gap-8 mt-2 mb-8'>
+      <ul className='flex gap-8 mt-6 mb-8'>
         {stats.map((stat)=>(
           <li key={stat.text} className='text-white'>
             <span className='block text-4xl font-bold text-orange'>{stat.number}</span>
