@@ -23,11 +23,56 @@ const experiences = [
     },
 ]
 
+const education = [
+    {
+        job: "M.S. in Computer Science",
+        company: "Georgia Institute of Technology, Atlanta, GA",
+        date: "Expected May 2029",
+    },
+    {
+        job: "B.S. in Computer Science, Minor in Mathematics",
+        company: "University of Massachusetts Lowell, Lowell, MA",
+        date: "May 2024",
+    },
+]
+
+const leadership = [
+    {
+        job: "Mentor",
+        company: "ACE",
+        date: "October 2025 - Present",
+        responsibilities:[
+            "Mentor kids and young adults on technical skills, real-world problems, and career planning",
+        ]
+    },
+    {
+        job: "Academic Committee",
+        company: "National Society of Black Engineers",
+        date: "February 2022 - May 2024",
+        responsibilities:[
+            "Mentored 15 students in programming fundamentals and helped in workshops on code quality, testing, and debugging",
+        ]
+    },
+]
+
+const groups = [
+    { title: "Work", items: experiences },
+    { title: "Education", items: education },
+    { title: "Leadership", items: leadership },
+]
+
 const AllExperience = () => {
   return (
-    <div className='flex flex-col gap-6'>
-        {experiences.map((experience)=>(
-            <SingleExperience key={experience.company} experience={experience}/>
+    <div className='flex flex-col gap-10'>
+        {groups.map(({ title, items })=>(
+            <section key={title}>
+                <h3 className='font-display font-bold uppercase text-3xl lg:text-4xl leading-none mb-4'>{title}</h3>
+                <div className='flex flex-col gap-6'>
+                    {items.map((item)=>(
+                        <SingleExperience key={item.company} experience={item}/>
+                    ))}
+                </div>
+            </section>
         ))}
     </div>
   )
