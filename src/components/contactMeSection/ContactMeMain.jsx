@@ -1,16 +1,20 @@
 import React from 'react'
-import ContactMeLeft from './ContactMeLeft'
-import ContactMeRight from './ContactMeRight'
+import Stop from '../Stop'
+import ContactForm from './ContactForm'
+import ContactInfo from './ContactInfo'
+import ContactSocial from './ContactSocial'
 
 const ContactMeMain = () => {
   return (
-    <div id='contact' className='max-w-[1200px] max-auto items-center justify-center mt-[100px] px-4'>
-        <h2 className='text-6xl text-cyan mb-10 text-center'>Contact Me </h2>
-        <div className='flex justify-between gap-24 bg-brown p-8 rounded-2xl lg:flex-row sm:flex-col'>
-            <ContactMeLeft />
-            <ContactMeRight />
-        </div>
-    </div>
+    <Stop id='contact' panel>
+      <h2 className='section-title mb-3'>Contact Me</h2>
+      <p className='text-white mb-5'>Feel free to reach out if you'd like to collaborate, you are just a few clicks away!</p>
+      <ContactForm />
+      <div className='flex flex-wrap items-end justify-between gap-5 mt-4'>
+        <ContactInfo />
+        <ContactSocial />
+      </div>
+    </Stop>
   )
 }
 

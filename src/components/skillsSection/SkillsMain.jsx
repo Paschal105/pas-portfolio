@@ -1,32 +1,18 @@
 import React from 'react'
-import SkillsText from './SkillsText';
+import Stop from '../Stop'
 import AllSkills from './AllSkills';
-import AllSkillsSM from './AllSkillsSM';
-// eslint-disable-next-line no-unused-vars
-import{ motion } from 'framer-motion';
-import {fadeIn} from '../../framerMotion/variants';
-
 
 const SkillsMain = () => {
   return (
-    <div id='skills'>
-      <div className='max-w-[1200px] px-4 mx-auto min-h-[600px] relative overflow-hidden'>
-        <motion.div
-          variants={fadeIn('down', 0.2)}
-          initial='hidden'
-          whileInView='show'
-          viewport={{once: false, amount:0}}  
-        >
-          <SkillsText/>
-        </motion.div>
-        <div className='bottom-[50px] absolute left-[50%] -translate-x-[50%] lg:block sm:hidden'>
-          <AllSkills />
-        </div> 
-        <div className='sm:block lg:hidden'>
-            <AllSkillsSM />
-        </div>
-      </div>    
-    </div>
+    <Stop id='skills' panel>
+      <h2 className='section-title mb-4'>My Skills</h2>
+      <p className='text-white'>
+        These are the core tools I use to build fast, secure, and scalable applications across the stack.
+        They're not just on my resume, I’ve applied them in real projects with clean architecture, deployment workflows, and real user feedback in mind.
+        Always learning, I keep my stack lean, modern, and industry-relevant.
+      </p>
+      <AllSkills />
+    </Stop>
   );
 };
 

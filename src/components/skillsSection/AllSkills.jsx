@@ -8,10 +8,6 @@ import { SiFastapi } from "react-icons/si";
 import { DiPostgresql } from "react-icons/di";
 import { FaNodeJs } from "react-icons/fa";
 
-import SingleSkill from './SingleSkill';
-// eslint-disable-next-line no-unused-vars
-import{ motion } from 'framer-motion';
-import {fadeIn} from '../../framerMotion/variants';
 
 const skills = [
   {
@@ -50,24 +46,15 @@ const skills = [
 
 const AllSkills = () => {
   return (
-    <div>
-      <div className='flex items-start justify-center relative gap-2 max-w-[1200px] mx-auto'>
-        {skills.map((item,index)=>{
-          return(
-            <motion.div 
-              variants={fadeIn('up', `0.${index}`)}
-              initial='hidden'
-              whileInView='show'
-              viewport={{once: false, amount:0}}                 
-            >
-              <SingleSkill key={index} text={item.skill} imgSvg={<item.icon/>}/>
-            </motion.div> 
-          );
-        })}
-
-      </div>
-
-    </div>
+    <ul className='grid grid-cols-2 gap-x-6 gap-y-3 mt-6'>
+      {skills.map((item)=>(
+        <li key={item.skill} className='flex items-center gap-3 text-white text-lg'>
+          {/* The 3D scene draws its skill tokens from these icons. */}
+          <span data-skill-icon className='text-3xl text-orange'><item.icon/></span>
+          {item.skill}
+        </li>
+      ))}
+    </ul>
   )
 };
 

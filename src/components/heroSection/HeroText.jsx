@@ -1,32 +1,16 @@
 import React from 'react'
-// eslint-disable-next-line no-unused-vars
-import{ motion } from 'framer-motion';
-import {fadeIn} from '../../framerMotion/variants';
+import { LuArrowDown } from "react-icons/lu";
 
 const HeroText = () => {
   return (
-    <div className='flex flex-col gap-4 h-full justify-center md:tex-left sm:text-center'>
-        <motion.h2 
-          variants={fadeIn('down', 0.2)}
-          initial='hidden'
-          whileInView='show'
-          viewport={{once: false, amount:0}}
-          className='lg:text-2xl sm:text-xl uppercase text-cyan'>Hi, there I am</motion.h2>
-        <motion.h1 
-          variants={fadeIn('right', 0.4)}
-          initial='hidden'
-          whileInView='show'
-          viewport={{once: false, amount:0}}          
-          className='md:text-[2.8rem] lg:text-6xl sm:text-4xl font-bold font special text-orange'> Paschal </motion.h1>
-        <motion.p 
-          variants={fadeIn('up', 0.6)}
-          initial='hidden'
-          whileInView='show'
-          viewport={{once: false, amount:0}}          
-          className='text-lg mt-4 text-white'>Full-Stack Developer building applications that solve real problems.
-            <br/>
-            REACT | NEXT.JS | PYTHON | AI
-        </motion.p>
+    <div className='flex flex-col gap-3 lg:gap-4'>
+        <p className='text-xl lg:text-3xl text-cyan'>Hi there, I am</p>
+        <h1 className='text-6xl md:text-7xl xl:text-8xl font-bold font-special text-orange'>Paschal</h1>
+        <p className='text-lg lg:text-xl text-white'>Full-Stack Developer building applications that solve real problems.</p>
+        <p className='text-white font-bold'>React, Next.js, Python, AI</p>
+        <a href='#about' className='flex items-center gap-2 text-cyan hover:text-orange transition-colors duration-300 mt-2 lg:mt-6 py-2'>
+          Scroll to follow the ball <LuArrowDown className='scroll-hint' />
+        </a>
     </div>
   )
 }

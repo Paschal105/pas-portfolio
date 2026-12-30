@@ -2,14 +2,14 @@ import React from 'react'
 
 const AboutMeText = () => {
   return (
-    <div className='flex flex-col md:items-start sm:items-center md:text-left sm:text-center'>
-        <h2 className='text-6xl text-cyan mb-10'> About Me</h2>
+    <div className='flex flex-col items-start gap-4'>
+        <h2 className='section-title'>About Me</h2>
         <p className='text-white'> 
-          I'm a software developer building full-stack web applications with React, Next.js, Ai integration etc.
+          I'm a software developer building full-stack web applications with React, Next.js and AI integration.
           I'm currently developing <span className='font-bold text-white'>Pulse</span>, an event discovery 
           platform that helps users find local events through map-based filtering and trip planning. 
           I'm architecting the database (PostgreSQL), building the frontend 
-          (next.js/Tailwind), and integrating APIs (Google Maps, Eventbrite) and deploying to production with CI/CD pipelines.
+          (Next.js/Tailwind), and integrating APIs (Google Maps, Eventbrite) and deploying to production with CI/CD pipelines.
         </p >
 
         <p className='text-white'>
@@ -30,7 +30,7 @@ const AboutMeText = () => {
           of collaboration, attention to detail, and iterating toward excellence.
         </p>
 
-        <button className='border border-orange rounded-full py-2 px-4 text-lg flex items-center mt-10 hover:bg-orange transition-all duration-500 cursor-pointer md:self-start sm:self-center text-white hover:text-cyan'>My Projects</button>
+        <a href='#projects' className='border border-orange rounded-full py-2 px-5 text-lg mt-2 text-white hover:bg-orange hover:text-black transition-colors duration-300'>My Projects</a>
     </div>
   );
 };

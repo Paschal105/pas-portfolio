@@ -7,3 +7,33 @@
 body{
     @apply bg-darkBrown;
 }
+
+@media (prefers-reduced-motion: no-preference){
+    html{
+        scroll-behavior: smooth;
+    }
+    .scroll-hint{
+        animation: scroll-hint 1.6s ease-in-out infinite;
+    }
+}
+@keyframes scroll-hint{
+    50%{ transform: translateY(6px); }
+}
+
+@layer components{
+    .section-title{
+        @apply text-4xl xl:text-6xl text-cyan;
+    }
+    /* Holds the text on screen while the camera rests at its stop.
+       On small screens the 3D object gets the top of the screen. */
+    .stop-inner{
+        @apply sticky top-0 min-h-svh max-w-[1300px] mx-auto px-4 pt-[46vh] pb-8 flex items-end
+               lg:pt-28 lg:items-center lg:px-10;
+    }
+    .panel{
+        @apply bg-black/85 rounded-3xl p-5 lg:p-8;
+    }
+    .scrim{
+        @apply bg-black/70 rounded-3xl p-5 lg:bg-black/0 lg:p-0;
+    }
+}

@@ -1,35 +1,37 @@
 import React from 'react'
-import ExperienceText from './ExperienceText'
-import ExperienceTop from './ExperienceTop'
+import Stop from '../Stop'
 import AllExperience from './AllExperience'
-// eslint-disable-next-line no-unused-vars
-import{ motion } from 'framer-motion';
-import {fadeIn} from '../../framerMotion/variants';
+
+const stats = [
+  { number: '1+', text: 'Years' },
+  { number: '10+', text: 'Projects' },
+  { number: '100+', text: 'Users' },
+];
 
 const ExperienceMain = () => {
   return (
-    <div id='experience' className='max-w-[1200px] mx-auto px-4'>
-      <motion.div
-        variants={fadeIn('down', 0.2)}
-        initial='hidden'
-        whileInView='show'
-        viewport={{once: false, amount:0.7}}      
-      >
-        <ExperienceText />
-      </motion.div>
-      <motion.div
-          variants={fadeIn('down', 0.2)}
-          initial='hidden'
-          whileInView='show'
-          viewport={{once: false, amount:0}}
-      >
-        <ExperienceTop />
-      </motion.div>
-        
-        
-        <div className='w-full h-1 mt-4 bg-lightBrown lg:block sm:hidden'></div>
-        <AllExperience />
-    </div>
+    <Stop id='experience' right panel>
+      <h2 className='section-title mb-4'>Experience</h2>
+      <p className='text-white'>
+        I approach development with a <span className='font-bold'>ship-fast, iterate-often mindset</span>—I
+        build MVPs, get them in users' hands, and improve based on real feedback rather than waiting for perfection.
+        Technically, I handle everything from database design and backend APIs to responsive frontends and CI/CD deployment,
+        always writing <span className='font-bold'>production-quality code</span> with proper error handling
+        and documentation. What drives me isn't just writing code—it's <span className='font-bold'>solving
+        real problems</span> and seeing people actually use what I build, whether that's helping someone discover events
+        in their city or saving a business owner hours on repetitive tasks.
+      </p>
+      <p className='text-orange font-bold text-xl mt-6'>Since 2022</p>
+      <ul className='flex gap-8 mt-2 mb-8'>
+        {stats.map((stat)=>(
+          <li key={stat.text} className='text-white'>
+            <span className='block text-4xl font-bold text-cyan'>{stat.number}</span>
+            {stat.text}
+          </li>
+        ))}
+      </ul>
+      <AllExperience />
+    </Stop>
   )
 }
 

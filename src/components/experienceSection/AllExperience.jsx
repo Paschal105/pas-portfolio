@@ -1,29 +1,15 @@
 import React from 'react'
-import SingleExperience from './SingleExperience '
-import { FaArrowRight } from "react-icons/fa";
-// eslint-disable-next-line no-unused-vars
-import{ motion } from 'framer-motion';
-import {fadeIn} from '../../framerMotion/variants';
+import SingleExperience from './SingleExperience'
 
 const experiences = [
     {
         job:"Technical Specialist",
         company: "Apple",
-        date: "August 2025 - Present ",
+        date: "August 2025 - Present",
         responsibilities:[
             "Diagnose and resolve complex technical issues for 30+ customers daily",
             "Communicate technical concepts effectively to non-technical users", 
-            "CCollaborate with cross-functional teams in fast-paced retail environment",
-        ]
-    },
-    {
-        job: "Software Engineering",
-        company: "Intern Hack",
-        date: "Jun 2021 - Aug 2021",
-        responsibilities:[
-            "Improved UI usability by 30% through user testing and iterative feedback",
-            "Developed responsive web application frontend using JavaScript, HTML, and CSS",
-            "Collaborated in Agile team environment with weekly sprints and code reviews",
+            "Collaborate with cross-functional teams in a fast-paced retail environment",
         ]
     },
     {
@@ -37,28 +23,24 @@ const experiences = [
             "Delivered production-ready solutions deployed on Vercel with CI/CD pipelines",
         ]
     },
+    {
+        job: "Software Engineering",
+        company: "Intern Hack",
+        date: "Jun 2021 - Aug 2021",
+        responsibilities:[
+            "Improved UI usability by 30% through user testing and iterative feedback",
+            "Developed responsive web application frontend using JavaScript, HTML, and CSS",
+            "Collaborated in Agile team environment with weekly sprints and code reviews",
+        ]
+    },
 ]
 
 const AllExperience = () => {
   return (
-    <div className='flex md:flex-row sm:flex-col items-center justify-between'>
-        {experiences.map((experience, index)=>{
-            return(
-                <>
-                    <SingleExperience  key={index} experience={experience}/>
-                    {index < 2 ? (
-                        <motion.div
-                            variants={fadeIn('right', 0.2)}
-                            initial='hidden'
-                            whileInView='show'
-                            viewport={{once: false, amount:0.7}} 
-                        >
-                            <FaArrowRight className='text-6xl text-orange lg:block sm:hidden'/>
-                        </motion.div>
-                    ) : ( "" )}
-                </>
-            );
-        })}
+    <div className='flex flex-col gap-6'>
+        {experiences.map((experience)=>(
+            <SingleExperience key={experience.company} experience={experience}/>
+        ))}
     </div>
   )
 }

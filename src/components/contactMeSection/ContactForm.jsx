@@ -7,7 +7,7 @@ const ContactForm = () => {
     const [name, setName] = useState('');
     const [email, setEmail] = useState('');
     const [message, setMessage] = useState('');
-    const [success, setSuccess] = useState('');
+    const [status, setStatus] = useState('idle');
 
     const handleName = (e)=>{ 
         setName(e.target.value);
@@ -25,6 +25,7 @@ const ContactForm = () => {
 
     const sendEmail = (e) => {
       e.preventDefault();
+      setStatus('sending');
   
       emailjs
         .sendForm('service_skyhxhu', 'template_humg6rj', form.current, {
@@ -35,17 +36,17 @@ const ContactForm = () => {
             setName("");
             setEmail('');
             setMessage('');
-            setSuccess("Message Sent!");
+            setStatus('sent');
           },
           (error) => {
-            console.log('FAILED...', error.text);
+            console.error('Message not sent:', error.text);
+            setStatus('failed');
           },
         );
     };
 
   return (
     <div>
-        <p className='text-cyan'>{success}</p>
       <form 
         className='flex flex-col gap-4 text-white' 
         ref={form} 
@@ -53,39 +54,45 @@ const ContactForm = () => {
       >
         <input 
           name='from_name' 
+          aria-label='Your name'
           type="text" 
           placeholder='Your Name' 
           required 
-          className='h-12 rounded-lg bg-lightBrown px-2' 
+          className='h-12 rounded-lg bg-lightBrown w-full placeholder:text-white/70 px-2' 
           value={name} 
           onChange={handleName}
         />
         <input 
           name='from_email' 
+          aria-label='Your email'
           type="email" 
           placeholder='Your Email' 
           required 
-          className='h-12 rounded-lg bg-lightBrown px-2' 
+          className='h-12 rounded-lg bg-lightBrown w-full placeholder:text-white/70 px-2' 
           value={email} 
           onChange={handleEmail}
         />
         <textarea 
           name='message' 
-          type='text' 
+          aria-label='Message'
           placeholder='Message' 
-          rows='9' 
-          cols='50' 
+          rows='5' 
           required 
-          className='rounded-lg bg-lightBrown p-2' 
+          className='rounded-lg bg-lightBrown w-full placeholder:text-white/70 p-2' 
           value={message} 
           onChange={handleMessage}
         />
         <button 
           type='submit' 
-          className='w-full rounded-lg border border-cyan text-white h-12 font-bold text-xl hover:bg-darkCyan bg-cyan transition-all duration-500'
+          disabled={status === 'sending'}
+          className='w-full rounded-lg border border-cyan text-black h-12 font-bold text-xl hover:bg-orange hover:border-orange bg-cyan transition-all duration-500'
         >
-          Send
+          {status === 'sending' ? 'Sending...' : 'Send'}
         </button>
+        <p role='status' className={status === 'failed' ? 'text-orange' : 'text-cyan'}>
+          {status === 'sent' && 'Message sent!'}
+          {status === 'failed' && 'Your message was not sent. Please try again, or email me directly.'}
+        </p>
       </form>
     </div>
   )
