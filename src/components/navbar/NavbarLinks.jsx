@@ -1,31 +1,20 @@
-import React from 'react';
-import {Link} from 'react-scroll'
+import React from 'react'
 
-const links = [
-  { link: "About Me", section: "about" },
-  { link: "Skills", section: "skills" },
-  { link: "Experience", section: "experience" },
-  { link: "Projects", section: "projects" },
-  { link: "Contact", section: "contact" },
-];
-
-const NavbarLinks = () => {
+const NavbarLinks = ({ pages, page, goTo }) => {
   return (
-    <ul className='flex gap-6 text-white font-bold text-center lg:flex-row sm:flex-col lg:relative sm:absolute sm:top-[120%] left-[50%] -translate-x-[50%] lg:text-md sm:text-xl sm:bg-cyan/30 backdrop-blur-lg lg:bg-black sm:w-full py-4'>
-      {links.map((link,index)=>{
-          return (
-            <li key={index} className="group">
-            <Link to={link.section} 
-              smooth={true}
-              spy={true}
-              duration={500}
-              offset={-130}
-              className='cursor-pointer text-white hover:text-cyan transition-all duration-500'>{link.link}
-            </Link>
-            <div className="mx-auto bg-cyan w-0 group-hover:w-full h-[1px] transition-all duration-500"></div>
-          </li>
-          );
-      }  )}
+    <ul className='flex flex-col lg:flex-row lg:gap-7 px-4 py-3 lg:p-0'>
+      {pages.map(({ id, title }, index)=> index > 0 && (
+        <li key={id}>
+          <a
+            href={`#${id}`}
+            aria-current={index === page ? 'page' : undefined}
+            onClick={(e)=>{ e.preventDefault(); goTo(index); }}
+            className={`block py-3 lg:py-2 text-lg border-b-2 transition-colors duration-300 hover:text-orange ${index === page ? 'text-orange border-orange' : 'border-orange/0'}`}
+          >
+            {title}
+          </a>
+        </li>
+      ))}
     </ul>
   )
 }

@@ -1,31 +1,29 @@
-import React from 'react'
+import React, { useState } from 'react'
+import { GiHamburgerMenu } from "react-icons/gi";
 import NavbarLogo from './NavbarLogo'
 import NavbarLinks from './NavbarLinks'
-import NavbarBtn from './NavbarBtn'
-import { GiHamburgerMenu } from "react-icons/gi";
-import { useState } from 'react';
 
-const NavbarMain = () => {
-        const[menuOpen, setMenuOpen]= useState(false);
-        const toggleMenu = () =>{
-            setMenuOpen(!menuOpen);
-        };
+const NavbarMain = ({ pages, page, goTo, children }) => {
+    const [menuOpen, setMenuOpen] = useState(false);
+    const open = (next) => {
+        setMenuOpen(false);
+        goTo(next);
+    };
     return (
-        <nav className="max-w-[1300px] mx-auto px-4 w-full fixed left-[50%] -translate-x-[50%] z-20 flex gap-4 mt-2">
-            <div className = "flex justify-between w-full max-w-[1200px] mx-auto bg-black items-center p-6 rounded-r-full rounded-l-full border-[0.5px] border-orange">
-                <NavbarLogo />
-                <div className={`${menuOpen?'sm:block':'sm:hidden'} lg:block`}>
-                    <NavbarLinks />
-                </div>
-                <NavbarBtn />
-            </div>
-            <div className='flex lg:hidden sm:block p-6 bg-black items-center rounded-full border-[0.5px] border-orange'>
-                <button className='text-2xl p-3 border border-orange rounded-full text-white' onClick={toggleMenu}>
+        <header className='fixed top-0 inset-x-0 z-30 bg-night/85 border-b border-white/15'>
+            <div className='max-w-[1300px] mx-auto px-4 lg:px-10 h-16 flex items-center justify-between gap-6'>
+                <NavbarLogo onClick={() => open(0)} />
+                <nav id='menu' className={`${menuOpen ? 'block' : 'hidden'} lg:block lg:ml-auto absolute lg:static top-16 inset-x-0 bg-night lg:bg-night/0 border-b border-white/15 lg:border-0`}>
+                    <NavbarLinks pages={pages} page={page} goTo={open} />
+                </nav>
+                <div className='flex items-center gap-1'>
+                {children}
+                <button type='button' className='lg:hidden text-2xl w-11 h-11 grid place-items-center' aria-label='Menu' aria-controls='menu' aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>
                     <GiHamburgerMenu />
-
                 </button>
+                </div>
             </div>
-        </nav>
+        </header>
     );
 };
 

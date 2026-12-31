@@ -1,58 +1,48 @@
 import React from 'react'
-import ProjectsText from './ProjectsText'
 import SingleProject from './SingleProject'
-// eslint-disable-next-line no-unused-vars
-import{ motion } from 'framer-motion';
-import {fadeIn} from '../../framerMotion/variants';
 
 const projects = [
     {
+        name:"Nesci",
+        type:"Web app",
+        year:"2026",
+        description:"Location-based event discovery with Next.js, TypeScript and PostgreSQL. It pulls 100+ real-time events from the Ticketmaster API onto an interactive Google Map, with live search.",
+        link:"https://github.com/Paschal105/Nesci_start",
+    },
+    {
+        name:"AI Customer Service Chatbot",
+        type:"Web app",
+        year:"2026",
+        description:"Customer service assistant built with the Claude API and Next.js. It answers in under 2 seconds, around the clock.",
+        link:"https://github.com/Paschal105/AI-CHatBot",
+    },
+    {
         name:"Code Buddy",
-        year:"Feb 2025",
-        align:"right",
-        image:"/images/website-img-1.jpg",
-        link:"https://github.com/Paschal105/Code_Buddy", 
+        type:"VS Code extension",
+        year:"2025",
+        description:"Developer productivity extension in TypeScript, with modular UI components for routine tasks.",
+        link:"https://github.com/Paschal105/Code_Buddy",
     },
     {
-        name:"Plannar",
-        year:"Jan 2025",
-        align:"left",
-        image:"/images/website-img-2.webp",
-        link:"https://paschal105.github.io/Student_Plannar/", 
-    },
-    {
-        name:"Planet simulation",
-        year:"Mar 2024",
-        align:"right",
-        image:"/images/website-img-3.jpg",
-        link:"https://github.com/Paschal105/Planet-simulation-", 
-    },
-    {
-        name:"Scrabble Game",
-        year:"May 2023",
-        align:"left",
-        image:"/images/website-img-4.jpg",
-        link:"https://paschal105.github.io/Scrabble_game/landingPage.html", 
+        name:"Sokoban Game",
+        type:"Unity",
+        year:"2024",
+        description:"Four-level puzzle game in C# with grid-based movement, box-pushing logic and win detection.",
+        // Add link:"https://github.com/..." once the code is on GitHub
     },
 ];
 
 const ProjectsMain = () => {
   return (
-    <div id='projects' className='max-w-[1200px] mx-auto px-4'>
-        <motion.div
-            variants={fadeIn('up', 0.2)}
-            initial='hidden'
-            whileInView='show'
-            viewport={{once: false, amount:0}}
-        >
-            <ProjectsText/>
-        </motion.div>
-        
-        <div className='flex flex-col gap-20 max-w-[900px] mx-auto mt-12'>
-            {projects.map((item, index)=>{
-                return <SingleProject key={index} name={item.name} year={item.year} align={item.align} image={item.image} link={item.link}/>
-            })}
-        </div>
+    <div className='page-inner'>
+      <div className='panel'>
+        <h2 tabIndex={-1} className='section-title mb-5'>Projects</h2>
+        <ul>
+          {projects.map((project)=>(
+            <SingleProject key={project.name} {...project}/>
+          ))}
+        </ul>
+      </div>
     </div>
   )
 }

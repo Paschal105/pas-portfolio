@@ -1,64 +1,79 @@
 import React from 'react'
-import SingleExperience from './SingleExperience '
-import { FaArrowRight } from "react-icons/fa";
-// eslint-disable-next-line no-unused-vars
-import{ motion } from 'framer-motion';
-import {fadeIn} from '../../framerMotion/variants';
+import SingleExperience from './SingleExperience'
 
 const experiences = [
     {
-        job:"Technical Specialist",
-        company: "Apple",
-        date: "August 2025 - Present ",
+        job: "Technical Expert",
+        company: "Apple, Natick, MA",
+        date: "August 2025 - Present",
         responsibilities:[
-            "Diagnose and resolve complex technical issues for 30+ customers daily",
-            "Communicate technical concepts effectively to non-technical users", 
-            "CCollaborate with cross-functional teams in fast-paced retail environment",
+            "Diagnose and resolve software, hardware, and network issues on iOS devices across 50+ daily appointments, consistently achieving under 10-minute resolutions through structured troubleshooting and root-cause analysis",
+            "Use Apple diagnostic tools including MRI, GSX, and Apple Configurator, plus macOS and iOS terminal commands, to troubleshoot complex device and system-level issues",
+            "Repair damaged iPhones through component-level replacements (displays, batteries, cameras), running post-repair diagnostics to verify full functionality",
         ]
     },
     {
-        job: "Software Engineering",
-        company: "Intern Hack",
-        date: "Jun 2021 - Aug 2021",
+        job: "Software Engineering Intern",
+        company: "Intern Hack, Remote",
+        date: "June 2021 - August 2021",
         responsibilities:[
-            "Improved UI usability by 30% through user testing and iterative feedback",
-            "Developed responsive web application frontend using JavaScript, HTML, and CSS",
-            "Collaborated in Agile team environment with weekly sprints and code reviews",
-        ]
-    },
-    {
-        job:"Freelance Software Engineer",
-        company: "Self-Employed",
-        date: "August 2024 - Present",
-        responsibilities:[
-            "Developed AI-powered tools integrating Claude API for automated content analysis",
-            "Built custom web applications for small business clients using React and Next.js",
-            "Implemented responsive, mobile-first designs with Tailwind CSS",
-            "Delivered production-ready solutions deployed on Vercel with CI/CD pipelines",
+            "Developed a full-stack financial management web app using JavaScript, HTML, CSS, Python, and FastAPI, with expense tracking, loan calculation, and investment tools that reduced manual budgeting effort by 30% and improved financial planning efficiency by 40%",
+            "Delivered a fully functional product within a three-month deadline by driving Agile workflows, weekly sprint planning, progress check-ins, testing, and shared documentation, boosting overall productivity by 10%",
         ]
     },
 ]
 
+const education = [
+    {
+        job: "M.S. in Computer Science",
+        company: "Georgia Institute of Technology, Atlanta, GA",
+        date: "Expected May 2029",
+    },
+    {
+        job: "B.S. in Computer Science, Minor in Mathematics",
+        company: "University of Massachusetts Lowell, Lowell, MA",
+        date: "May 2024",
+    },
+]
+
+const leadership = [
+    {
+        job: "Mentor",
+        company: "ACE",
+        date: "October 2025 - Present",
+        responsibilities:[
+            "Mentor kids and young adults on technical skills, real-world problems, and career planning",
+        ]
+    },
+    {
+        job: "Academic Committee",
+        company: "National Society of Black Engineers",
+        date: "February 2022 - May 2024",
+        responsibilities:[
+            "Mentored 15 students in programming fundamentals and helped in workshops on code quality, testing, and debugging",
+        ]
+    },
+]
+
+const groups = [
+    { title: "Work", items: experiences },
+    { title: "Education", items: education },
+    { title: "Leadership", items: leadership },
+]
+
 const AllExperience = () => {
   return (
-    <div className='flex md:flex-row sm:flex-col items-center justify-between'>
-        {experiences.map((experience, index)=>{
-            return(
-                <>
-                    <SingleExperience  key={index} experience={experience}/>
-                    {index < 2 ? (
-                        <motion.div
-                            variants={fadeIn('right', 0.2)}
-                            initial='hidden'
-                            whileInView='show'
-                            viewport={{once: false, amount:0.7}} 
-                        >
-                            <FaArrowRight className='text-6xl text-orange lg:block sm:hidden'/>
-                        </motion.div>
-                    ) : ( "" )}
-                </>
-            );
-        })}
+    <div className='flex flex-col gap-10'>
+        {groups.map(({ title, items })=>(
+            <section key={title}>
+                <h3 className='font-display font-bold uppercase text-3xl lg:text-4xl leading-none mb-4'>{title}</h3>
+                <div className='flex flex-col gap-6'>
+                    {items.map((item)=>(
+                        <SingleExperience key={item.company} experience={item}/>
+                    ))}
+                </div>
+            </section>
+        ))}
     </div>
   )
 }

@@ -1,32 +1,17 @@
 import React from 'react'
-// eslint-disable-next-line no-unused-vars
-import{ motion } from 'framer-motion';
-import {fadeIn} from '../../framerMotion/variants';
 
-const HeroText = () => {
+const HeroText = ({ onKickOff }) => {
   return (
-    <div className='flex flex-col gap-4 h-full justify-center md:tex-left sm:text-center'>
-        <motion.h2 
-          variants={fadeIn('down', 0.2)}
-          initial='hidden'
-          whileInView='show'
-          viewport={{once: false, amount:0}}
-          className='lg:text-2xl sm:text-xl uppercase text-cyan'>Hi, there I am</motion.h2>
-        <motion.h1 
-          variants={fadeIn('right', 0.4)}
-          initial='hidden'
-          whileInView='show'
-          viewport={{once: false, amount:0}}          
-          className='md:text-[2.8rem] lg:text-6xl sm:text-4xl font-bold font special text-orange'> Paschal </motion.h1>
-        <motion.p 
-          variants={fadeIn('up', 0.6)}
-          initial='hidden'
-          whileInView='show'
-          viewport={{once: false, amount:0}}          
-          className='text-lg mt-4 text-white'>Full-Stack Developer building applications that solve real problems.
-            <br/>
-            REACT | NEXT.JS | PYTHON | AI
-        </motion.p>
+    <div className='hero'>
+        <div className='flex items-center gap-5 lg:block'>
+          <img src={`${import.meta.env.BASE_URL}images/paschal-portrait.webp`} alt='Paschal Ojatabu' className='w-24 lg:w-52 rounded-full border-4 border-orange shrink-0' />
+          <div>
+            <h1 tabIndex={-1} className='font-display font-bold uppercase leading-[0.9] text-6xl lg:text-9xl lg:mt-5'>Paschal</h1>
+            <p className='font-display font-bold uppercase text-orange text-2xl lg:text-4xl mt-1'>Software Engineer</p>
+          </div>
+        </div>
+        <p className='text-lg lg:text-xl mt-4 max-w-md'>I build full-stack applications that solve real problems, with React, Next.js, Python and AI.</p>
+        <button type='button' onClick={onKickOff} className='kick-off'>Kick off</button>
     </div>
   )
 }
