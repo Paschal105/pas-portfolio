@@ -4,16 +4,35 @@ import { MathUtils } from 'three';
 import Ball from './Ball';
 import Effects from './Effects';
 import Footballer from './Footballer';
+import { AWAY, AWAY_KEEPER, HOME } from './kit';
+import { advanceSquad } from './team';
+import Squad from './Squad';
+import Crowd from './Crowd';
 import Stadium from './Stadium';
 import { preloadSound } from './sound';
 import { advance, match } from './state';
 
 const NIGHT = '#06140f';
 
-// Paschal against himself, in Nigeria's colours: green at home, white away.
-const HOME = { shirt: '#00a859', pattern: '#00944c', sleeve: '#ffffff', trim: '#ffffff', shorts: '#ffffff', socks: '#00a859', boots: '#ffffff' };
-const AWAY = { shirt: '#f6f8f4', pattern: '#e3ebe3', sleeve: '#00944c', trim: '#00753d', shorts: '#f6f8f4', socks: '#f6f8f4', boots: '#3a3a3a' };
-const AWAY_KEEPER = { ...AWAY, gloves: '#00a859' };
+// On a slow device, draw fewer pixels rather than fewer frames.
+const SHARPNESS = [1.75, 1.3, 1, 0.75];
+const KeepUp = () => {
+  const setDpr = useThree((state) => state.setDpr);
+  const seen = useRef({ frames: 0, time: 0, level: 0 });
+  useFrame((_, delta) => {
+    const s = seen.current;
+    if (delta > 0.25) return; // loading, or the tab was hidden
+    s.frames += 1;
+    s.time += delta;
+    if (s.frames < 90) return;
+    if (s.time / s.frames > 1 / 40 && s.level < SHARPNESS.length - 1) {
+      s.level += 1;
+      setDpr(Math.min(window.devicePixelRatio, SHARPNESS[s.level]));
+    }
+    s.frames = s.time = 0;
+  });
+  return null;
+};
 
 // Plays the match forward and points the camera.
 const Director = ({ still }) => {
@@ -31,6 +50,7 @@ const Director = ({ still }) => {
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05);
     advance(dt, still);
+    advanceSquad(dt, still);
     const [x, y, f, lx, ly, lf, angle] = match.now.camera;
     const wide = size.width >= 1024;
     camera.position.set(x, y, -f);
@@ -64,6 +84,7 @@ const MatchScene = ({ still }) => (
     <hemisphereLight args={['#dff5ff', '#1d5a33', 1.5]} />
     <directionalLight position={[-20, 16, 25]} intensity={1.4} color="#cfeaff" />
     <directionalLight position={[10, 10, -40]} intensity={1.1} color="#ffe2b8" />
+    {!still && <KeepUp />}
     <Suspense fallback={null}>
       <Footballer role="player" model="player" kit={HOME} name="PASCHAL" number="10" />
       <Director still={still} />
@@ -72,11 +93,17 @@ const MatchScene = ({ still }) => (
       <Effects />
     </Suspense>
     <Suspense fallback={null}>
-      <Footballer role="defender" model="player" kit={AWAY} name="PASCHAL" number="10" />
-      <Footballer role="mate" model="player" kit={HOME} name="PASCHAL" number="7" />
-      <Footballer role="second" model="player" kit={AWAY} name="PASCHAL" number="4" />
-      <Footballer role="third" model="player" kit={AWAY} name="PASCHAL" number="8" />
-      <Footballer role="keeper" model="keeper" kit={AWAY_KEEPER} name="PASCHAL" number="1" />
+      <Footballer role="defender" model="b" kit={AWAY} name="EMEKA" number="5" />
+      <Footballer role="mate" model="a" kit={HOME} name="TUNDE" number="7" />
+      <Footballer role="second" model="c" kit={AWAY} name="DAYO" number="4" />
+      <Footballer role="third" model="a" kit={AWAY} name="KENE" number="8" />
+      <Footballer role="keeper" model="keeper" kit={AWAY_KEEPER} name="LANRE" number="1" />
+    </Suspense>
+    <Suspense fallback={null}>
+      <Squad />
+    </Suspense>
+    <Suspense fallback={null}>
+      <Crowd still={still} />
     </Suspense>
   </Canvas>
 );

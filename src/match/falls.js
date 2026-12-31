@@ -86,8 +86,8 @@ const diving = film(
   [0.42, { hip: 0.93, lean: -0.04, roll: 0.1, footL: [-0.08, 0.1, -0.16], toeL: 1.2, footR: [0.18, 0.34, 0.1], toeR: 0.9, armL: [0.25, 2.75, 0.08], armR: [0.35, 2.7, 0.12], headPitch: 0.1 }],
   [0.6, { hip: 0.93, lean: -0.02, roll: 0.04, footL: [-0.08, 0.14, -0.24], toeL: 1.2, footR: [0.16, 0.36, 0.06], toeR: 0.9, armL: [0.3, 2.8, 0.06], armR: [0.45, 2.75, 0.1], headPitch: 0.1 }],
   [0.8, { hip: 0.9, lean: 0.14, roll: -0.06, footL: [-0.09, 0.24, -0.28], toeL: 1.1, footR: [0.16, 0.34, 0.24], toeR: 0.7, armL: [0.55, 2.6, 0.2], armR: [0.9, 2.4, 0.35] }],
-  [1.1, { hip: 0.88, lean: 0.24, roll: -0.04, footL: [-0.1, 0.28, -0.2], toeL: 0.9, footR: [0.15, 0.4, 0.3], toeR: 0.6, armL: [0.8, 2.3, 0.5], armR: [1.2, 1.4, 0.7], headPitch: -0.1 }],
-  [1.6, { hip: 0.88, lean: 0.26, roll: -0.04, footL: [-0.1, 0.26, -0.18], toeL: 0.8, footR: [0.15, 0.38, 0.3], toeR: 0.5, armL: [0.8, 2.3, 0.5], armR: [1, 0.7, 0.9], headPitch: -0.25 }],
+  [1.1, { hip: 0.88, lean: 0.24, roll: -0.04, footL: [-0.1, 0.28, -0.2], toeL: 0.9, footR: [0.15, 0.4, 0.3], toeR: 0.6, armL: [1.25, 1.2, 0.5], armR: [1.35, 0.7, 0.45], headPitch: -0.1 }],
+  [1.6, { hip: 0.88, lean: 0.26, roll: -0.04, footL: [-0.1, 0.26, -0.18], toeL: 0.8, footR: [0.15, 0.38, 0.3], toeR: 0.5, armL: [1.5, -0.25, 0.55], armR: [1.5, 0, 0.25], headPitch: -0.25 }],
 );
 // side is where he goes across the pitch: 1 or -1.
 export function dive(pose, t, at, side, { along, over, height }) {

@@ -6,11 +6,12 @@ const LOOSE = { hip: 0.03, hipX: 0.05, hipF: 0.05, pelvis: 0.045, lean: 0.06, tw
 const GRIP = 0.17; // how far the body may drift before a foot has to let go
 const memory = {};
 let clock = 0;
-const ROLES = ['player', 'mate', 'defender', 'second', 'third', 'keeper'];
+const own = {}; // everyone breathes in his own time
 
 // Nobody stands perfectly still: they breathe and shift their weight.
 function breathing(role, pose, w) {
-  const t = clock * 0.9 + ROLES.indexOf(role) * 2.7;
+  own[role] ??= Object.keys(own).length * 2.7;
+  const t = clock * 0.9 + own[role];
   const sway = w * (0.7 * Math.sin(t * 0.8) + 0.3 * Math.sin(t * 1.37));
   const breath = w * Math.sin(t * 2.1);
   return {

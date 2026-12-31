@@ -1,4 +1,5 @@
-player.glb, keeper.glb
+player.glb (Paschal), keeper.glb, a.glb, b.glb, c.glb (the men he meets), the -far.glb
+versions (the rest of both teams) and ../images/fans.webp (the crowd)
 
 Built for this site from MakeHuman character data (body, skin, hair, clothes),
 released under CC0 1.0 (public domain) by Data Collection AB, Joel Palmius and

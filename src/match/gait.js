@@ -53,6 +53,20 @@ function gait(phase, speed, going) {
   return { ...pose, lean, footL: step(pose.footL), footR: step(pose.footR) };
 }
 
+// For someone who decides where to go as he goes: moves his legs on by dt and
+// gives the pose for his speed (vx, vf), with weight behind every change of pace.
+export function stride(man, stand, dt) {
+  const { x, f, yaw, vx, vf, ax, af } = man;
+  const speed = Math.hypot(vx, vf);
+  man.phase += (speed * dt) / strideAt(speed);
+  const place = { x, f, yaw, phase: man.phase };
+  if (speed < 0.05) return { ...stand, ...place };
+  const c = Math.cos(yaw);
+  const s = Math.sin(yaw);
+  const pose = mix(stand, gait(man.phase, speed, Math.atan2(-(vx * c + vf * s), vf * c - vx * s)), smooth(speed, 0.1, 1.1));
+  return { ...pose, ...place, lean: pose.lean + clamp((af * c - ax * s) * 0.028, -0.2, 0.2), tilt: clamp(ax * 0.035, -0.2, 0.2) };
+}
+
 export const BALL = 0.13;
 // Ball at the feet: pushed ahead, caught up with, pushed again.
 export const atFeet = (player) => {

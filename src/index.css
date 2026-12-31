@@ -31,7 +31,7 @@ h1:focus, h2:focus{
                lg:px-10 lg:pt-24 lg:pb-8 lg:items-center;
     }
     .panel{
-        @apply w-full bg-night/85 rounded-2xl p-5 lg:w-[50%] lg:p-8;
+        @apply w-full bg-night/90 rounded-2xl p-5 lg:w-[50%] lg:p-8;
     }
     .hero{
         @apply w-full bg-night/80 rounded-2xl p-5 -mb-16 lg:mb-0 lg:w-[50%] lg:bg-night/0 lg:p-0;

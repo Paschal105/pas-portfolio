@@ -1,23 +1,13 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { AdditiveBlending, BufferAttribute, CanvasTexture, Color, RepeatWrapping, SRGBColorSpace } from 'three';
+import { AdditiveBlending, BufferAttribute, RepeatWrapping } from 'three';
+import { canvasTexture, STANDS } from './ground';
 import { GOAL } from './moves';
 import { clamp } from './pose';
 import { match } from './state';
 
 const HALF_WIDTH = 34;
 const HALF_LENGTH = GOAL.f;
-
-function canvasTexture(width, height, draw) {
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
-  draw(canvas.getContext('2d'), width, height);
-  const texture = new CanvasTexture(canvas);
-  texture.colorSpace = SRGBColorSpace;
-  texture.anisotropy = 8;
-  return texture;
-}
 
 const Grass = () => {
   const blades = useMemo(() => {
@@ -76,77 +66,27 @@ const Markings = () => (
   </>
 );
 
-// One stand is a flat slope filled with people, drawn as points of light.
-const crowdShader = {
-  vertexShader: `attribute float seed; attribute vec3 tint; uniform float time; uniform float scale; varying vec3 vTint; varying float vFlash;
-    void main() {
-      vec3 p = position;
-      p.y += 0.22 * abs(sin(time * (1.5 + seed) + seed * 40.0));
-      vec4 view = modelViewMatrix * vec4(p, 1.0);
-      gl_Position = projectionMatrix * view;
-      vFlash = step(0.9992, fract(seed * 91.7 + floor(time * 5.0 + seed * 7.0) * 0.1373));
-      vTint = tint;
-      gl_PointSize = (0.44 + vFlash * 0.35) * scale / -view.z;
-    }`,
-  fragmentShader: `varying vec3 vTint; varying float vFlash;
-    void main() {
-      float d = length(gl_PointCoord - 0.5);
-      if (d > 0.5) discard;
-      gl_FragColor = vec4(mix(vTint, vec3(1.0), vFlash), 1.0);
-      #include <colorspace_fragment>
-    }`,
-};
-const STANDS = [
-  { position: [-41, 0, 0], turn: Math.PI / 2, length: 118 },
-  { position: [41, 0, 0], turn: -Math.PI / 2, length: 118 },
-  { position: [0, 0, -61], turn: 0, length: 84 },
-  { position: [0, 0, 61], turn: Math.PI, length: 84 },
-];
-const Stand = ({ position, turn, length, uniforms }) => {
-  const { positions, seeds, tints } = useMemo(() => {
-    const seats = [];
-    const colors = ['#fb9718', '#fb9718', '#c9d6cf', '#5f7d72', '#30473f', '#30473f', '#15a9bd', '#8b5a3c'].map((c) => new Color(c));
-    const tint = [];
-    for (let row = 0; row < 24; row++) {
-      for (let i = 0; i < length / 0.62; i++) {
-        if (Math.random() < 0.12) continue;
-        seats.push((i * 0.62 - length / 2) + Math.random() * 0.2, 2.2 + row * 0.68, -row * 0.95);
-        const c = colors[Math.floor(Math.random() * colors.length)];
-        const shade = (0.16 + Math.random() * 0.3) * (1 - row * 0.02);
-        tint.push(c.r * shade, c.g * shade, c.b * shade);
-      }
-    }
-    return {
-      positions: new Float32Array(seats),
-      tints: new Float32Array(tint),
-      seeds: Float32Array.from({ length: seats.length / 3 }, Math.random),
-    };
-  }, [length]);
-  return (
-    <group position={position} rotation-y={turn}>
-      <mesh position={[0, 9.3, -11.2]} rotation-x={-Math.PI / 2 + Math.atan2(0.68, 0.95)}>
-        <planeGeometry args={[length + 4, 30]} />
-        <meshBasicMaterial color="#071410" />
-      </mesh>
-      <mesh position={[0, 21, -19]}>
-        <boxGeometry args={[length + 6, 0.5, 14]} />
-        <meshBasicMaterial color="#0b1f19" />
-      </mesh>
-      <mesh position={[0, 20.8, -12]}>
-        <boxGeometry args={[length + 6, 0.16, 0.2]} />
-        <meshBasicMaterial color="#e9fff1" toneMapped={false} />
-      </mesh>
-      <points frustumCulled={false}>
-        <bufferGeometry>
-          <bufferAttribute attach="attributes-position" args={[positions, 3]} />
-          <bufferAttribute attach="attributes-tint" args={[tints, 3]} />
-          <bufferAttribute attach="attributes-seed" args={[seeds, 1]} />
-        </bufferGeometry>
-        <shaderMaterial uniforms={uniforms} {...crowdShader} />
-      </points>
-    </group>
-  );
-};
+// The empty stand: steps, a roof and a front wall. The people are in Crowd.jsx.
+const Stand = ({ position, turn, length, steps }) => (
+  <group position={position} rotation-y={turn}>
+    <mesh position={[0, 9.3, -11.2]} rotation-x={-Math.PI / 2 + Math.atan2(0.68, 0.95)}>
+      <planeGeometry args={[length + 4, 30]} />
+      <meshBasicMaterial map={steps} color="#4d6a60" />
+    </mesh>
+    <mesh position={[0, 21, -19]}>
+      <boxGeometry args={[length + 6, 0.5, 14]} />
+      <meshBasicMaterial color="#0b1f19" />
+    </mesh>
+    <mesh position={[0, 20.8, -12]}>
+      <boxGeometry args={[length + 6, 0.16, 0.2]} />
+      <meshBasicMaterial color="#e9fff1" toneMapped={false} />
+    </mesh>
+    <mesh position={[0, 1.5, 0.75]}>
+      <boxGeometry args={[length + 4, 3, 0.2]} />
+      <meshBasicMaterial color="#0c241c" />
+    </mesh>
+  </group>
+);
 
 const BOARD = ['PASCHAL', 'REACT', 'NEXT.JS', 'PYTHON', 'POSTGRESQL', 'FASTAPI', 'AWS', 'DOCKER'];
 const Boards = ({ still }) => {
@@ -285,16 +225,22 @@ const Goal = ({ end = 1 }) => {
 };
 
 const Stadium = ({ still }) => {
-  const uniforms = useMemo(() => ({ time: { value: 0 }, scale: { value: 800 } }), []);
-  useFrame(({ size, viewport, camera }, dt) => {
-    if (!still) uniforms.time.value += Math.min(dt, 0.1);
-    uniforms.scale.value = (size.height * viewport.dpr) / (2 * Math.tan((camera.fov * Math.PI) / 360));
-  });
+  const steps = useMemo(() => {
+    const texture = canvasTexture(8, 64, (ctx) => {
+      ctx.fillStyle = '#16302a';
+      ctx.fillRect(0, 0, 8, 64);
+      ctx.fillStyle = '#060f0c';
+      ctx.fillRect(0, 0, 8, 26);
+    });
+    texture.wrapS = texture.wrapT = RepeatWrapping;
+    texture.repeat.set(1, 26);
+    return texture;
+  }, []);
   return (
     <group>
       <Grass />
       <Markings />
-      {STANDS.map((stand) => <Stand key={stand.position.join()} {...stand} uniforms={uniforms} />)}
+      {STANDS.map((stand) => <Stand key={stand.position.join()} {...stand} steps={steps} />)}
       <Boards still={still} />
       <Floodlights />
       <Goal />
