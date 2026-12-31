@@ -1,4 +1,5 @@
-import { atFeet, BALL, shoot, siuuu, travel } from './gait';
+import { dive } from './falls';
+import { atFeet, BALL, runner, shoot, siuuu, travel } from './gait';
 import { bump, clamp, lerp, mix, POSES, reach, smooth, toLocal, track } from './pose';
 
 export const GOAL = { width: 7.32, height: 2.44, depth: 2, f: 52.5 };
@@ -147,15 +148,26 @@ export const inNet = (target, goal) => (t) => {
   ];
 };
 
-// The keeper comes off his line, then dives to one side.
-export function keeping(t, { set, dive, side }) {
-  const down = smooth(t, dive, dive + 0.59);
-  const shuffle = Math.sin(t * 9) * 0.1 * (1 - smooth(t, set, set + 0.3));
-  return {
-    ...mix({ ...POSES.keeper, hip: 0.74 + shuffle * 0.3 }, POSES.dive, down),
-    x: shuffle + side * 0.75 * down, f: track([0, NET - 1], [set, NET - 3])(t), yaw: Math.PI,
-    tilt: side * 1.42 * down, y: 0.62 * bump(t, dive, dive + 0.26, dive + 0.34, dive + 0.74) + 0.12 * smooth(t, dive + 0.54, dive + 0.84),
+// The keeper comes off his line on his toes, then dives to one side.
+const along = track([-0.1, 0], [0.1, 0.1], [0.28, 0.32], [0.55, 0.72], [0.8, 0.94], [1.15, 1.02]);
+const over = track([-0.02, 0], [0.12, 0.12], [0.3, 0.62], [0.5, 1.2], [0.7, 1.46], [0.95, 1.5]);
+const height = track([0.1, 0], [0.26, 0.24], [0.42, 0.5], [0.56, 0.42], [0.74, 0.12], [0.84, 0.16], [0.98, 0.12]);
+const keepers = new Map();
+export function keeping(t, { set, dive: at, side }) {
+  if (!keepers.has(set)) {
+    keepers.set(set, runner(
+      { stand: POSES.keeper, from: Math.PI, face: [[0, 0.01, Math.PI]], flow: true },
+      [0, 0.1, NET - 1], [set * 0.35, -0.22, NET - 1.6], [set * 0.7, 0.16, NET - 2.5], [set, 0, NET - 3], [set + 1, 0, NET - 3],
+    ));
+  }
+  const pose = keepers.get(set)(t);
+  // On his toes, low, hands ready.
+  const bounce = Math.abs(Math.sin(t * 6)) * 0.02;
+  const ready = {
+    ...pose, hip: Math.min(pose.hip, 0.79) + bounce, lean: 0.33, twist: pose.twist * 0.4, armL: mixBall([...pose.armL], POSES.keeper.armL, 0.8), armR: mixBall([...pose.armR], POSES.keeper.armR, 0.8),
+    footL: [pose.footL[0] - 0.08, pose.footL[1], pose.footL[2] * 0.7], footR: [pose.footR[0] + 0.08, pose.footR[1], pose.footR[2] * 0.7],
   };
+  return dive(ready, t, at, side, { along, over, height });
 }
 
 export const oneOnOne = {

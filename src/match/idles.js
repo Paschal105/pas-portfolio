@@ -1,10 +1,11 @@
 // What he gets up to when someone stays on a page for a while. Every one starts
 // and ends where he waits, and the page stays readable the whole time.
 import { act, BALL, kick, runner, shoot, siuuu } from './gait';
+import { HABITS } from './habits';
 import { pickFrom } from './plays';
 import { passing, spot, touch } from './skills';
-import { arguing, breathe, CELEBRATE, FINALE, GOAL, IN_NET, inNet, juggling, mixBall, NET, park, PARKED, REST, STOPS, WIDE_BALL } from './moves';
-import { bump, POSES, reach, smooth, track } from './pose';
+import { arguing, breathe, CELEBRATE, celebrating, FINALE, GOAL, IN_NET, inNet, juggling, mixBall, NET, park, PARKED, REST, STOPS, WIDE_BALL } from './moves';
+import { bump, clamp, POSES, reach, smooth, track } from './pose';
 
 // Eases out of the waiting pose and back into it.
 function home(t, end, player, ball) {
@@ -193,15 +194,36 @@ const oneMore = (after) => {
   };
 };
 
+/* ---------- Waiting around ---------- */
+
+const waiting = ({ end, sample }) => ({
+  duration: end, touches: [],
+  sample(t) {
+    const { player, mate } = sample(t);
+    return { ...home(t, end, player, PARKED), mate, camera: REST };
+  },
+});
+// The same habits after a goal, where he stands the other way round.
+const waitingAtGoal = ({ end, sample }) => ({
+  duration: end + 1, touches: [],
+  sample(t) {
+    const { player } = sample(clamp(t - 0.5, 0, end));
+    const turned = { ...player, x: -player.x, f: CELEBRATE - player.f, yaw: player.yaw + Math.PI };
+    return { player: act(turned, celebrating(t).player, 1 - bump(t, 0, 0.6, end + 0.3, end + 0.95)), ball: IN_NET, camera: FINALE };
+  },
+});
+const HABIT = Object.fromEntries(Object.entries(HABITS).map(([name, habit]) => [name, waiting(habit)]));
+
 /* ---------- Who decides ---------- */
 
 const TRICKS = [keepUps, toeTaps, stepOvers, atTheScreen, passAround];
 const BY_PAGE = [0, 1, 2, 3, 4].map((page) => [
+  ...Object.values(HABIT),
   ...TRICKS.filter((trick) => page !== 2 || trick !== keepUps), // already doing keep-ups there
   longShot(page),
   ...(page > 2 ? [goScore(page)] : []),
 ]);
-const AT_GOAL = { goal: [again, oneMore('goal')], team: [oneMore('team')], argue: [oneMore('argue')] };
-export const IDLES = { keepUps, toeTaps, stepOvers, atTheScreen, passAround, longShot: BY_PAGE[1].at(-1), goScore: BY_PAGE[4].at(-1), again, oneMore: AT_GOAL.goal[1], makeUp: AT_GOAL.argue[0] };
+const AT_GOAL = { goal: [again, oneMore('goal'), ...['tieShoe', 'thighStretch', 'socks', 'breather'].map((name) => waitingAtGoal(HABITS[name]))], team: [oneMore('team')], argue: [oneMore('argue')] };
+export const IDLES = { ...HABIT, tieAtGoal: AT_GOAL.goal[2], keepUps, toeTaps, stepOvers, atTheScreen, passAround, longShot: BY_PAGE[1].at(-1), goScore: BY_PAGE[4].at(-1), again, oneMore: AT_GOAL.goal[1], makeUp: AT_GOAL.argue[0] };
 
 export const chooseIdle = (page, after) => pickFrom(page === 5 ? AT_GOAL[after] : BY_PAGE[page]);

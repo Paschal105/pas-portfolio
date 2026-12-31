@@ -47,7 +47,7 @@ export const POSES = {
     x: 0, y: 0, f: 0, yaw: 0, tilt: 0,
     hip: 0.935, hipX: 0, hipF: 0, pelvis: [0, 0, 0], lean: 0.03, roll: 0, twist: 0, kneeL: 0.12, kneeR: 0.12,
     footL: [-0.13, 0.08, 0], footR: [0.13, 0.08, 0.02], toeL: 0, toeR: 0,
-    armL: [0, 0.16, 0.2], armR: [0, 0.16, 0.2],
+    armL: [0, 0.16, 0.2], armR: [0, 0.16, 0.2], handL: [0, 0, 0, 0], handR: [0, 0, 0, 0],
     headYaw: 0, headPitch: 0,
   },
 };
@@ -62,28 +62,12 @@ Object.assign(POSES, {
     hip: 0.15, lean: -0.4, footL: [-0.24, 0.1, 0.78], footR: [0.22, 0.09, 0.55],
     toeL: -0.9, toeR: -0.5, armL: [-0.75, 0.35, 0.05], armR: [-0.75, 0.35, 0.05], headPitch: -0.3,
   }),
-  lunge: variant({
-    hip: 0.68, lean: 0.25, footL: [-0.15, 0.1, -0.5], footR: [0.12, 0.1, 0.62],
-    toeR: -0.4, armL: [0.8, 0.5, 0.5], armR: [-0.7, 0.6, 0.5],
-  }),
   keeper: variant({
     hip: 0.74, lean: 0.32, footL: [-0.34, 0.08, 0], footR: [0.34, 0.08, 0],
     armL: [0.35, 0.95, 0.5], armR: [0.35, 0.95, 0.5],
   }),
-  dive: variant({
-    hip: 0.92, lean: -0.05, footL: [-0.05, 0.3, -0.35], footR: [0.12, 0.1, -0.1],
-    toeL: 0.9, toeR: 0.9, armL: [0.2, 2.85, 0.05], armR: [0.2, 2.85, 0.05],
-  }),
   joy: variant({
     hip: 0.88, lean: -0.08, armL: [0.1, 2.55, 0.15], armR: [0.1, 2.55, 0.15], headPitch: 0.15,
-  }),
-  slide: variant({
-    hip: 0.3, lean: -0.55, footL: [-0.2, 0.12, 0.35], footR: [0.12, 0.13, 0.98], toeL: -0.3, toeR: -0.3,
-    armL: [-0.9, 0.5, 0.1], armR: [-0.5, 1.2, 0.3], headPitch: 0.1,
-  }),
-  trip: variant({
-    hip: 0.62, lean: 0.95, footL: [-0.12, 0.38, -0.62], footR: [0.12, 0.3, -0.45], toeL: 1.2, toeR: 1.1,
-    armL: [1.7, 0.4, 0.4], armR: [1.9, 0.4, 0.3], headPitch: 0.3,
   }),
   hurt: variant({
     hip: 0.15, lean: 0.35, footL: [-0.24, 0.1, 0.8], footR: [0.14, 0.09, 0.42],
@@ -110,6 +94,20 @@ Object.assign(POSES, {
     armL: [-0.5, 0.62, 0.08], armR: [-0.5, 0.62, 0.08], headPitch: 0.16,
   }),
 });
+
+// Puts a wrist on an exact point instead of leaving it to the arm angles. Already
+// multiplied by its weight, so it blends in and out without wandering off.
+export const hand = (x, y, f, w = 1) => [x * w, y * w, f * w, w];
+
+// The same pose the other way round.
+export function mirror(pose) {
+  const flip = ([x, ...rest]) => [-x, ...rest];
+  return {
+    ...pose, hipX: -pose.hipX, roll: -pose.roll, twist: -pose.twist, headYaw: -pose.headYaw, pelvis: [pose.pelvis[0], -pose.pelvis[1], -pose.pelvis[2]],
+    footL: flip(pose.footR), footR: flip(pose.footL), toeL: pose.toeR, toeR: pose.toeL, kneeL: pose.kneeR, kneeR: pose.kneeL,
+    armL: pose.armR, armR: pose.armL, handL: flip(pose.handR), handR: flip(pose.handL),
+  };
+}
 
 export const mixAngle = (a, b, w) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * w;
 

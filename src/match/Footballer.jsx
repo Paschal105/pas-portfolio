@@ -52,8 +52,27 @@ const euler = new Euler();
 const dir = new Vector3();
 const front = new Vector3();
 const ankle = new Vector3();
+const elbowTo = new Vector3();
+const grip = new Quaternion();
 
-function placeRig({ bones, rest, undo, length }, pose) {
+// Turns the arm so the wrist lands on a point, elbow out and back.
+function reachFor({ bones, undo, length }, s, side, [hx, hy, hf, w]) {
+  const [upper, fore] = [length[`upperarm${s}`], length[`forearm${s}`]];
+  const shoulder = bones[`upperarm${s}`].position;
+  ankle.set(hx / w, hy / w, -hf / w).sub(shoulder);
+  const span = Math.min(Math.max(ankle.length(), 0.12), upper + fore - 0.004);
+  ankle.normalize();
+  const along = (upper ** 2 - fore ** 2 + span ** 2) / (2 * span);
+  front.set(side * 0.65, -0.25, 0.75).applyQuaternion(body).addScaledVector(ankle, -front.dot(ankle)).normalize();
+  elbowTo.copy(ankle).multiplyScalar(along).addScaledVector(front, Math.sqrt(Math.max(upper ** 2 - along ** 2, 0)));
+  const wrist = ankle.multiplyScalar(span).sub(elbowTo);
+  front.negate();
+  bones[`upperarm${s}`].quaternion.slerp(facing(elbowTo, front, grip).multiply(undo[`upperarm${s}`]), w);
+  return facing(wrist, front, grip).multiply(undo[`forearm${s}`]);
+}
+
+function placeRig(rig, pose) {
+  const { bones, rest, undo, length } = rig;
   // Hangs a bone off the one before it.
   const attach = (name, from) =>
     bones[name].position.copy(rest[name]).sub(rest[from]).applyQuaternion(bones[from].quaternion).add(bones[from].position);
@@ -82,9 +101,12 @@ function placeRig({ bones, rest, undo, length }, pose) {
     attach(`upperarm${s}`, `clavicle${s}`);
     arm.setFromEuler(euler.set(swing, 0, side * out, 'XYZ')).premultiply(body);
     facing(dir.copy(DOWN).applyQuaternion(arm), front.copy(FORWARD).applyQuaternion(arm), bones[`upperarm${s}`].quaternion).multiply(undo[`upperarm${s}`]);
+    const target = pose[`hand${s}`];
+    const holding = target[3] > 0.001 ? reachFor(rig, s, side, target) : null;
     attach(`forearm${s}`, `upperarm${s}`);
     arm.multiply(lower.setFromEuler(euler.set(elbow, twist, 0, 'YXZ')));
     facing(dir.copy(DOWN).applyQuaternion(arm), front.copy(FORWARD).applyQuaternion(arm), bones[`forearm${s}`].quaternion).multiply(undo[`forearm${s}`]);
+    if (holding) bones[`forearm${s}`].quaternion.slerp(holding, target[3]);
     attach(`hand${s}`, `forearm${s}`);
     bones[`hand${s}`].quaternion.copy(bones[`forearm${s}`].quaternion);
 

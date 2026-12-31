@@ -1,6 +1,7 @@
 // Beating a defender. Every trick is a set of planned footsteps on the grass that
 // starts from the running step he is in and ends in the next one, so nothing
 // snaps on or off.
+import { fallBack, poke } from './falls';
 import { act, BALL, film, keepPlace, runner } from './gait';
 import { mixBall, REST, settle, shifted, STEP } from './moves';
 import { bump, clamp, lerp, POSES, reach, smooth, toLocal, toWorld, track } from './pose';
@@ -29,7 +30,6 @@ export const touch = (player, foot, ball, w) => {
   return reach(player, foot, [x, y - 0.03, f - 0.16], w);
 };
 export const AWAY = Math.PI; // the way the opponents face
-export const lunging = (pose, t, at, side) => act(pose, { ...POSES.lunge, roll: -0.25 * side }, bump(t, at, at + 0.25, at + 0.8, at + 1.3));
 
 // Footsteps. plant: on the grass from a until b, placed so the body passes over it.
 // at: somewhere in the air (or on the ball), measured from the ball.
@@ -158,7 +158,7 @@ export const stepOver = (() => {
     duration: 5, slow: [1.55, 2.65], touches: [0.35, 1.2, 2.45, 3.3],
     sample(t) {
       let defender = fooled(jockey(D(t), smooth(t, 0.9, 1.3)), t, 2.05, -1);
-      defender = act(defender, { ...POSES.sit, armL: [-0.9, 0.5, 0.2], armR: [-0.6, 0.9, 0.2] }, smooth(t, 2.55, 3.15)); // legs gone
+      defender = fallBack(defender, t, 2.5); // legs gone
       defender = { ...defender, headYaw: defender.headYaw + 1.1 * smooth(t, 2.8, 3.3) };
       const camera = track(
         [0, REST], [1.1, [3.2, 1.05, 5.3, 0.1, 0.8, 3.6, 38]], [1.9, [2.5, 0.75, 4.6, 0, 0.62, 4.5, 42]],
@@ -194,7 +194,7 @@ export const roulette = (() => {
     duration: 4.9, slow: [1.5, 2.65], touches: [0.35, 1.2, 1.72, 2.13, 3.2],
     sample(t) {
       let defender = jockey(D(t), bump(t, 0.9, 1.3, 2.6, 3));
-      defender = act(defender, { ...POSES.lunge, roll: 0.15 }, bump(t, 1.65, 2, 2.25, 2.85));
+      defender = poke(defender, t, 1.68, 1);
       defender = { ...defender, headYaw: defender.headYaw - 0.9 * bump(t, 2.1, 2.45, 2.7, 3.1) };
       const camera = track(
         [0, REST], [1, [3.7, 1.7, 2.6, 0, 0.8, 3.2, 40]], [1.75, [3.6, 1.6, 3.2, 0.2, 0.7, 4.3, 38]],
@@ -329,7 +329,7 @@ export const croqueta = (() => {
     name: 'La croqueta', captions: [[1.5, 3.3, 'La croqueta']],
     duration: 4.8, slow: [1.45, 2.45], touches: [0.35, 1.2, 1.7, 1.94, 3],
     sample(t) {
-      const defender = { ...lunging(jockey(D(t), bump(t, 0.9, 1.3, 2.6, 3)), t, 1.7, 1), headYaw: -0.8 * bump(t, 2, 2.3, 2.6, 3) };
+      const defender = { ...poke(jockey(D(t), bump(t, 0.9, 1.3, 2.6, 3)), t, 1.7, 1), headYaw: -0.8 * bump(t, 2, 2.3, 2.6, 3) };
       const camera = track([0, REST], [1.1, [-2.9, 0.9, 5.4, 0, 0.8, 3.4, 40]], [1.8, [-2.7, 0.65, 6.3, -0.1, 0.62, 4.3, 42]], [2.5, [-2.8, 0.75, 7.8, -0.5, 0.75, 5, 44]], [3.4, [-1, 1.1, 11, -0.4, 0.85, 7, 40]], [4.6, shifted(STEP)])(t);
       return { ...settle(t, 4.6, T(t), T.ball(t)), defender, camera };
     },

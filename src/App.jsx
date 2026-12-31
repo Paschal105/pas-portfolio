@@ -25,8 +25,8 @@ const LAST = PAGES.length - 1;
 const COVERED = 420; // ms until the wipe hides the whole screen
 const WIPE = 950;
 // How long someone reads a page before he starts doing his own thing, and the
-// pause before the next one. TODO: 5 minutes for the real site; 2 while testing.
-const RESTLESS = 2 * 60 * 1000;
+// pause before the next one.
+const RESTLESS = 60 * 1000;
 const PAUSE = 30 * 1000;
 
 const pageFromHash = () => Math.max(0, PAGES.findIndex((p) => p.id === window.location.hash.slice(1)));

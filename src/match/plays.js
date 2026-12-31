@@ -1,11 +1,12 @@
 // Everything that can happen between the pages, and who decides what happens next.
 import { act, BALL, runner, shoot, siuuu } from './gait';
+import { fallBack, poke, slideTackle, tripped } from './falls';
 import { KICK_OFFS } from './kickoffs';
 import {
   arguing, CELEBRATE, FINALE, inNet, keeping, mixBall, NET, oneOnOne, PARKED, REST, settle, shifted, siuuuCamera, STEP, together,
 } from './moves';
 import { bump, POSES, smooth, track } from './pose';
-import { AWAY, croqueta, knock, lunging, nutmeg, passing, rainbow, roulette, spot, stepOver, touch } from './skills';
+import { AWAY, croqueta, knock, nutmeg, passing, rainbow, roulette, spot, stepOver, touch } from './skills';
 
 const start = (t, player, ball) => settle(t, 1e6, player, ball);
 
@@ -19,16 +20,16 @@ const robbed = (() => {
   const M = runner({ from: 0, face: [[5.1, 5.5, 0]] }, [0, -1.6, -8], [3, -1.2, -6.4], [4.2, 0, -4.4], [4.75, 0.7, -3.3], [5.2, 0.35, -2.7], [6.4, 0.2, -2.3]);
   return {
     name: 'Dispossessed', captions: [[2.45, 4, 'Loses it'], [4.7, 6.3, 'Wins it back']],
-    duration: 8.4, touches: [0.35, 1.2, 2.4, 4.7, 5.7], cues: [[2.45, 'groan', 0.7]], loud: [[4.6, 7, 0.6]],
+    duration: 8.4, touches: [0.35, 1.2, 2.4, 4.7, 6.05], cues: [[2.45, 'groan', 0.7]], loud: [[4.6, 7, 0.6]],
     sample(t) {
-      const ball = passing(t, P.feet, [2.4, 2.75, S.feet], [4.7, 5.25, M.feet, 0.15], [5.7, 6.4, P.feet, 0.35]);
+      const ball = passing(t, P.feet, [2.4, 2.75, S.feet], [4.7, 5.25, M.feet, 0.15], [6.05, 6.7, P.feet, 0.35]);
       let player = P(t);
       const stumble = bump(t, 2.35, 2.6, 2.8, 3.2);
       player = { ...player, lean: player.lean + 0.35 * stumble, armL: mixBall(player.armL, [0.7, 1, 0.4], stumble), armR: mixBall(player.armR, [0.7, 1, 0.4], stumble) };
-      const defender = lunging(D(t), t, 1.6, -1);
-      const second = act(S(t), POSES.sit, smooth(t, 4.72, 5.05));
-      let mate = act(M(t), POSES.slide, bump(t, 4.35, 4.62, 4.8, 5.2));
-      mate = touch(mate, 'footR', M.feet(5.7), bump(t, 5.55, 5.7, 5.74, 5.95));
+      const defender = poke(D(t), t, 1.6, -1);
+      const second = fallBack(S(t), t, 4.68);
+      let mate = slideTackle(M(t), t, 4.68);
+      mate = touch(mate, 'footR', M.feet(6.05), bump(t, 5.88, 6.05, 6.09, 6.3));
       const camera = track(
         [0, REST], [1.2, [3.8, 1.3, 3.6, 0.1, 0.85, 3.6, 42]], [2.4, [4.4, 1.3, 3.8, 1, 0.75, 5.2, 42]], [3.5, [4.9, 1.4, -0.6, 1, 0.75, 1.6, 46]],
         [4.7, [4.3, 0.9, -4.4, 0.7, 0.65, -2.4, 46]], [5.7, [3.6, 1.2, -4.8, 0, 0.85, -0.6, 46]], [6.7, [2.6, 1.2, 8.2, 0, 0.9, 4.8, 44]], [8.2, shifted(STEP)],
@@ -47,11 +48,8 @@ const foul = (() => {
     duration: 6.8, slow: [1.8, 2.7], touches: [0.35, 1.2, 2.05], cues: [[2.1, 'groan', 0.8], [2.45, 'whistle', 0.4]], loud: [[2.2, 3.6, 0.45]],
     sample(t) {
       const ball = passing(t, P.feet, [2, 3.4, spot(1.1, BALL, 9.4)], [5, 6.4, spot(0.17, BALL, 9.34)]);
-      let player = act(P(t), POSES.trip, bump(t, 1.98, 2.25, 2.4, 2.7));
-      player = act(player, POSES.hurt, bump(t, 2.4, 2.75, 4.2, 4.8));
-      const ouch = bump(t, 2.7, 3, 4, 4.4);
-      player = { ...player, y: 0.28 * bump(t, 2, 2.2, 2.25, 2.55), lean: player.lean + 0.12 * Math.sin(t * 5) * ouch };
-      let defender = act(D(t), POSES.slide, bump(t, 1.55, 1.85, 2.4, 2.9));
+      const player = tripped(P(t), t, 2.02);
+      let defender = slideTackle(D(t), t, 2);
       defender = { ...defender, headYaw: 0.35 * Math.sin(t * 5) * smooth(t, 3.2, 3.5) };
       const camera = track([0, REST], [1.1, [3.2, 0.9, 5.4, 0, 0.8, 3.4, 40]], [2, [2.9, 0.5, 6.9, 0.2, 0.6, 5, 42]], [2.8, [2.1, 0.7, 8.9, 0.1, 0.5, 5.8, 40]], [4.2, [1.4, 0.8, 9.2, 0.1, 0.6, 5.9, 38]], [6.6, shifted(STEP)])(t);
       return { ...settle(t, 6.6, player, ball), defender, camera };
@@ -110,7 +108,7 @@ const solo = (() => {
         [0, REST], [1, [3.3, 1.5, 1.2, 0.2, 0.85, 4, 42]], [2.2, [3.3, 1.2, 4, 0.2, 0.8, 6.6, 42]], [3.2, [2.7, 1, 6.5, -0.2, 0.9, 10, 44]],
         [4, [1.6, 0.8, 7.2, -0.3, 1, 13, 46]], [4.7, [0.2, 0.9, 12.2, -1.6, 0.9, 19, 48]], [5.2, [1.2, 1, 11, -0.8, 1, 18, 46]], ...siuuuCamera(JUMP),
       )(t);
-      return { ...started, defender: lunging(D(t), t, 1.5, -1), second: lunging(S(t), t, 2.45, 1), keeper: keeping(t, { set: 3.2, dive: 4.1, side: 1 }), camera };
+      return { ...started, defender: poke(D(t), t, 1.5, -1), second: poke(S(t), t, 2.45, 1), keeper: keeping(t, { set: 3.2, dive: 4.1, side: 1 }), camera };
     },
   };
 })();
@@ -137,7 +135,7 @@ const assist = (() => {
         [0, REST], [1, [3, 1.7, -0.6, -0.8, 0.9, 5, 48]], [2.1, [2.6, 1.5, 1.4, -1.2, 0.9, 7.4, 50]], [3.2, [-4, 1.2, 6.4, -1.6, 0.95, 12, 46]],
         [4, [0.6, 1, 12.4, 1, 1.1, 19, 48]], [4.6, [1.8, 1.1, 8.2, -0.2, 1, 14, 46]], [HUG - 0.2, [0.6, 0.9, CELEBRATE - 4.4, 0, 1.4, CELEBRATE, 46]], [7.8, FINALE],
       )(t);
-      return { ...start(t, player, ball), mate, defender: lunging(D(t), t, 2, 1), second: S(t), keeper: keeping(t, { set: 2.6, dive: 3.5, side: -1 }), camera };
+      return { ...start(t, player, ball), mate, defender: poke(D(t), t, 2, 1), second: S(t), keeper: keeping(t, { set: 2.6, dive: 3.5, side: -1 }), camera };
     },
   };
 })();
@@ -169,7 +167,7 @@ const greedy = (() => {
         [0, REST], [1, [3.1, 1.6, 0, -0.4, 0.9, 5, 48]], [2.2, [2.8, 1.5, 3, -0.6, 0.95, 8.4, 48]], [3.2, [1.9, 0.9, 4.6, 0.1, 1.1, 11, 46]], [3.9, [1.6, 1.1, 5.4, 0.5, 2.1, 14, 50]],
         [4.7, [1.4, 1.2, 12.9, 0.3, 1.1, 9.4, 44]], [5.2, [1.8, 1.2, 14.4, 0, 1.1, 11.4, 46]], [5.9, [3.2, 1.2, 12, 0, 1.15, CELEBRATE, 44]], [8, FINALE],
       )(t);
-      return { ...start(t, player, ball), mate, defender: lunging(D(t), t, 1.5, -1), second: lunging(S(t), t, 3.1, -1), keeper: { ...keeping(t, { set: 2.4, dive: 99, side: 1 }), headPitch: 0.6 * bump(t, 3.5, 3.8, 4.3, 4.8) }, camera };
+      return { ...start(t, player, ball), mate, defender: poke(D(t), t, 1.5, -1), second: poke(S(t), t, 3.1, -1), keeper: { ...keeping(t, { set: 2.4, dive: 99, side: 1 }), headPitch: 0.6 * bump(t, 3.5, 3.8, 4.3, 4.8) }, camera };
     },
   };
 })();
