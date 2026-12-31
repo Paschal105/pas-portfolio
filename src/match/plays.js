@@ -1,138 +1,13 @@
-// What else can happen. The first trip through the site always plays MOVES;
-// after that every page draws from these as well, so no two matches are alike.
+// Everything that can happen between the pages, and who decides what happens next.
+import { act, BALL, runner, shoot, siuuu } from './gait';
+import { KICK_OFFS } from './kickoffs';
 import {
-  arguing, BALL, CELEBRATE, FINALE, inNet, keeping, mixBall, MOVES, NET, PARKED, REST, settle, shifted, siuuuCamera, STEP, together,
+  arguing, CELEBRATE, FINALE, inNet, keeping, mixBall, NET, oneOnOne, PARKED, REST, settle, shifted, siuuuCamera, STEP, together,
 } from './moves';
-import { act, shoot, siuuu, walk } from './gait';
-import { bump, mixAngle, POSES, reach, smooth, toLocal, toWorld, track } from './pose';
+import { bump, POSES, smooth, track } from './pose';
+import { AWAY, croqueta, knock, lunging, nutmeg, passing, rainbow, roulette, spot, stepOver, touch } from './skills';
 
-/* ---------- Building blocks ---------- */
-
-// Someone running through [time, x, f] points. They look where they run, unless
-// face says otherwise: [from, until, direction] or [from, until, direction, let go, done].
-export function runner({ stand = POSES.idle, from = 0, face = [] }, ...keys) {
-  const path = track(...keys.map(([t, x, f]) => [t, [x, f]]));
-  const DT = 0.02;
-  const end = keys.at(-1)[0];
-  const count = Math.ceil(end / DT) + 2;
-  // Heading, held while standing and smoothed so nobody snaps round.
-  let heading = from;
-  const raw = Array.from({ length: count }, (_, i) => {
-    const [xa, fa] = path((i - 1) * DT);
-    const [xb, fb] = path((i + 1) * DT);
-    if (Math.hypot(xb - xa, fb - fa) / (2 * DT) > 0.9) heading = mixAngle(heading, Math.atan2(xa - xb, fb - fa), 1);
-    return heading;
-  });
-  const yaws = raw.map((_, i) => {
-    let sum = 0;
-    let all = 0;
-    for (let k = -11; k <= 11; k++) {
-      sum += raw[Math.min(Math.max(i + k, 0), count - 1)] * (12 - Math.abs(k));
-      all += 12 - Math.abs(k);
-    }
-    return sum / all;
-  });
-  const yawAt = (t) => {
-    const where = Math.min(Math.max(t / DT, 0), count - 1.001);
-    const i = Math.floor(where);
-    const own = yaws[i] + (yaws[i + 1] - yaws[i]) * (where - i);
-    return face.reduce((yaw, [a, b, to, c, d]) => mixAngle(yaw, to, smooth(t, a, b) * (c === undefined ? 1 : 1 - smooth(t, c, d))), own);
-  };
-  const steps = walk((t) => [...path(t), yawAt(t)], end);
-  const pose = (t) => steps(t, stand);
-  // Where the ball is while they dribble it.
-  pose.feet = (t) => {
-    const { phase } = pose(t);
-    return toWorld(pose(t), [0.08, BALL, 0.55 + 0.32 * Math.sin(Math.PI * (phase - Math.floor(phase)))]);
-  };
-  return pose;
-}
-
-export const spot = (...place) => () => place;
-// Follows the ball from one holder to the next: [leaves, arrives, holder, height, bend].
-export function passing(t, first, ...legs) {
-  let holder = first;
-  for (const [a, b, next, height = 0, bend = 0] of legs) {
-    if (t < a) break;
-    if (t < b) {
-      const s = (t - a) / (b - a);
-      const ball = mixBall(holder(a), next(b), s);
-      const over = 4 * s * (1 - s);
-      return [ball[0] + bend * over, ball[1] + height * over, ball[2]];
-    }
-    holder = next;
-  }
-  return holder(t);
-}
-
-export const touch = (player, foot, ball, w) => {
-  const [x, y, f] = toLocal(player, ball);
-  return reach(player, foot, [x, y - 0.03, f - 0.16], w);
-};
 const start = (t, player, ball) => settle(t, 1e6, player, ball);
-
-const AWAY = Math.PI; // the way the opponents face
-const lunging = (pose, t, at, side) => act(pose, { ...POSES.lunge, roll: -0.25 * side }, bump(t, at, at + 0.25, at + 0.8, at + 1.3));
-
-/* ---------- Beating a defender ---------- */
-
-// Ball down one side, player down the other.
-const knock = (() => {
-  const P = runner({ face: [[4, 4.6, 0]] }, [0, 0, 0], [0.3, 0, 0.1], [1.2, 0, 2.7], [1.7, 0.05, 3.7], [2.1, 0.7, 4.5], [2.6, 1.25, 6], [3.1, 0.6, 7.5], [4, 0.05, 8.75], [4.7, 0, STEP]);
-  const D = runner({ stand: POSES.defend, from: AWAY, face: [[1.1, 1.4, AWAY, 2.7, 3.1]] }, [0, 4.4, 8.6], [1.3, 0.1, 5.6], [1.8, 0.05, 5.4], [2.3, -0.4, 5.3], [2.8, -0.45, 5.5], [3.6, 0.1, 6.8], [4.2, 0.4, 7.2]);
-  return {
-    name: 'Knock and run', captions: [[1.7, 3.4, 'Round the other side']],
-    duration: 4.9, slow: [1.6, 2.6], touches: [0.35, 1.2, 1.76, 3.2],
-    sample(t) {
-      const ball = passing(t, P.feet, [1.76, 3, P.feet, 0.12, -1.5]);
-      const player = touch(P(t), 'footR', P.feet(1.76), bump(t, 1.62, 1.76, 1.8, 1.95));
-      const defender = { ...lunging(D(t), t, 1.8, -1), headYaw: 1.1 * bump(t, 1.8, 2, 2.3, 2.6) - 1.1 * bump(t, 2.3, 2.6, 2.8, 3.1) };
-      const camera = track([0, REST], [1.1, [-3.4, 1.7, 3, 0, 0.8, 3.6, 42]], [2, [-3.6, 1.9, 4, 0.1, 0.6, 5.2, 46]], [2.9, [-2.6, 1.3, 9.6, 0.4, 0.8, 6.6, 44]], [4.7, shifted(STEP)])(t);
-      return { ...settle(t, 4.7, player, ball), defender, camera };
-    },
-  };
-})();
-
-// One foot to the other, straight past him.
-const croqueta = (() => {
-  const P = runner({ face: [[0, 0.1, 0]] }, [0, 0, 0], [0.3, 0, 0.1], [1.2, 0, 2.6], [1.6, 0.12, 3.45], [1.8, 0.05, 3.8], [2.1, -0.62, 4.15], [2.4, -0.85, 4.9], [3, -0.75, 6.5], [3.9, -0.1, 8.6], [4.6, 0, STEP]);
-  const D = runner({ stand: POSES.defend, from: AWAY, face: [[1.1, 1.4, AWAY]] }, [0, -4.6, 8.8], [1.3, 0, 5.6], [1.7, 0.05, 5.1], [2.1, 0.55, 4.8], [3, 0.6, 4.75]);
-  const right = spot(0.34, BALL, 4.2);
-  const left = spot(-0.78, BALL, 4.5);
-  return {
-    name: 'La croqueta', captions: [[1.5, 3.3, 'La croqueta']],
-    duration: 4.8, slow: [1.5, 2.5], touches: [0.35, 1.2, 1.76, 2.04, 3],
-    sample(t) {
-      const ball = passing(t, P.feet, [1.45, 1.74, right], [1.76, 2, left], [2.04, 2.55, P.feet]);
-      let player = P(t);
-      player = touch(player, 'footR', ball, bump(t, 1.58, 1.72, 1.8, 1.96));
-      player = touch(player, 'footL', ball, bump(t, 1.86, 1.99, 2.08, 2.24));
-      const glide = bump(t, 1.6, 1.8, 2, 2.25);
-      player = { ...player, roll: player.roll + 0.2 * glide, hip: player.hip - 0.05 * glide, armL: mixBall(player.armL, [0.1, 0.9, 0.5], glide), armR: mixBall(player.armR, [0.1, 0.9, 0.5], glide) };
-      const defender = { ...lunging(D(t), t, 1.75, 1), headYaw: -0.9 * bump(t, 2, 2.3, 3, 3.5) };
-      const camera = track([0, REST], [1.1, [-2.9, 0.9, 5.4, 0, 0.8, 3.4, 40]], [1.8, [-2.5, 0.55, 6.2, -0.1, 0.6, 4.4, 42]], [2.5, [-2.6, 0.7, 7.6, -0.5, 0.75, 5, 44]], [3.4, [-1, 1.1, 11, -0.4, 0.85, 7, 40]], [4.6, shifted(STEP)])(t);
-      return { ...settle(t, 4.6, player, ball), defender, camera };
-    },
-  };
-})();
-
-const nutmeg = (() => {
-  const P = runner({ face: [[4, 4.6, 0]] }, [0, 0, 0], [0.3, 0, 0.1], [1.2, 0, 2.6], [1.7, 0, 3.55], [2.1, 0.7, 4.3], [2.5, 1, 5.6], [2.95, 0.45, 6.9], [3.9, 0, 8.7], [4.6, 0, STEP]);
-  const D = runner({ stand: POSES.defend, from: AWAY, face: [[1.1, 1.4, AWAY]] }, [0, 4.4, 8.8], [1.4, 0.02, 5.5], [3, 0.02, 5.4]);
-  return {
-    name: 'Nutmeg', captions: [[1.7, 3.4, 'Nutmeg']],
-    duration: 4.8, slow: [1.65, 2.6], touches: [0.35, 1.2, 1.8, 3],
-    sample(t) {
-      const ball = passing(t, P.feet, [1.8, 2.35, spot(0, BALL, 6.4)], [2.35, 2.95, P.feet]);
-      const player = touch(P(t), 'footR', P.feet(1.8), bump(t, 1.66, 1.8, 1.84, 2));
-      const late = bump(t, 2.1, 2.35, 3.2, 3.8);
-      let defender = D(t);
-      defender = { ...defender, lean: defender.lean + 0.45 * late, headPitch: -0.5 * late, armL: mixBall(defender.armL, [0.9, 0.3, 0.3], late), armR: mixBall(defender.armR, [0.9, 0.3, 0.3], late) };
-      const camera = track([0, REST], [1.1, [2.9, 0.8, 5.8, 0, 0.8, 3.4, 40]], [1.8, [1.7, 0.42, 7.9, 0, 0.6, 5, 40]], [2.5, [1.9, 0.5, 9, 0.2, 0.7, 5.6, 42]], [3.4, [1.4, 1.1, 11.4, 0.1, 0.85, 7.4, 40]], [4.6, shifted(STEP)])(t);
-      return { ...settle(t, 4.6, player, ball), defender, camera };
-    },
-  };
-})();
 
 /* ---------- When it goes wrong ---------- */
 
@@ -322,10 +197,13 @@ const saved = (() => {
 
 /* ---------- Who decides ---------- */
 
-const [kickOff, stepOver, roulette, rainbow, oneOnOne] = MOVES;
-const DRIBBLES = [stepOver, roulette, rainbow, knock, croqueta, nutmeg, robbed];
-const POOLS = [[kickOff], DRIBBLES, DRIBBLES, [...DRIBBLES, foul], [oneOnOne, solo, assist, greedy, saved]];
-export const PLAYS = { kickOff, stepOver, roulette, rainbow, oneOnOne, knock, croqueta, nutmeg, robbed, foul, freeKick, solo, assist, greedy, saved };
+const SKILLS = [stepOver, roulette, rainbow, knock, croqueta, nutmeg];
+const DRIBBLES = [...SKILLS, robbed];
+const POOLS = [KICK_OFFS, DRIBBLES, DRIBBLES, [...DRIBBLES, foul], [oneOnOne, solo, assist, greedy, saved]];
+// The first trip through the site goes well: skills on every page, and he scores.
+const FIRST = [KICK_OFFS, SKILLS, SKILLS, SKILLS, [oneOnOne, solo]];
+const [surge, giveAndGo, spinAway, flickUp, atYou] = KICK_OFFS;
+export const PLAYS = { surge, giveAndGo, spinAway, flickUp, atYou, stepOver, roulette, rainbow, oneOnOne, knock, croqueta, nutmeg, robbed, foul, freeKick, solo, assist, greedy, saved };
 
 const seen = new Set(); // pages that have had their first move
 const count = new Map(); // how often each move has been played
@@ -345,12 +223,27 @@ function note(move) {
   return move;
 }
 
+// Remembers the last kick-off, so even coming back or reloading starts differently.
+function kickOff() {
+  const KEY = 'last-kick-off';
+  let last = null;
+  try {
+    last = localStorage.getItem(KEY);
+  } catch { /* storage is off: any of them will do */ }
+  const move = pickFrom(KICK_OFFS.filter(({ name }) => name !== last));
+  try {
+    localStorage.setItem(KEY, move.name);
+  } catch { /* same */ }
+  return move;
+}
+
 export function choose(index) {
   const first = !seen.has(index);
   seen.add(index);
   let move;
   if (index === 4 && owed) move = note(PLAYS[owed]);
-  else move = first ? note(MOVES[index]) : pickFrom(POOLS[index]);
+  else if (index === 0) move = kickOff();
+  else move = pickFrom((first ? FIRST : POOLS)[index]);
   owed = move.leadsTo ?? null;
   return move;
 }

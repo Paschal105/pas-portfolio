@@ -1,8 +1,9 @@
 // What he gets up to when someone stays on a page for a while. Every one starts
 // and ends where he waits, and the page stays readable the whole time.
-import { act, kick, shoot, siuuu } from './gait';
-import { passing, pickFrom, runner, spot, touch } from './plays';
-import { arguing, BALL, breathe, CELEBRATE, FINALE, GOAL, IN_NET, inNet, juggling, mixBall, NET, park, PARKED, REST, STOPS, WIDE_BALL } from './moves';
+import { act, BALL, kick, runner, shoot, siuuu } from './gait';
+import { pickFrom } from './plays';
+import { passing, spot, touch } from './skills';
+import { arguing, breathe, CELEBRATE, FINALE, GOAL, IN_NET, inNet, juggling, mixBall, NET, park, PARKED, REST, STOPS, WIDE_BALL } from './moves';
 import { bump, POSES, reach, smooth, track } from './pose';
 
 // Eases out of the waiting pose and back into it.
@@ -35,7 +36,7 @@ const toeTaps = {
     const side = Math.sin(t * 6.5);
     const ball = mixBall(mixBall(PARKED, spotOn, Math.max(taps, rolls)), [0.21 * side, BALL, 0.34], rolls);
     let player = act(breathe(t), { ...POSES.idle, hip: 0.89, lean: 0.16, headPitch: -0.45, armL: [0.1, 0.5, 0.7], armR: [0.1, 0.5, 0.7] }, Math.max(taps, rolls));
-    player = { ...player, y: 0.03 * Math.abs(Math.cos(t * 11)) * taps, roll: player.roll + 0.08 * side * rolls };
+    player = { ...player, y: 0.03 * Math.abs(Math.cos(t * 11)) * taps, roll: player.roll + 0.08 * side * rolls, hipX: 0.05 * beat * taps - 0.07 * side * rolls, pelvis: [0, 0.1 * side * rolls, 0.05 * beat * taps] };
     const sole = [0, BALL * 2 + 0.07, 0.26];
     player = reach(player, 'footR', sole, taps * smooth(beat, -0.1, 0.8));
     player = reach(player, 'footL', sole, taps * smooth(-beat, -0.1, 0.8));
@@ -56,7 +57,7 @@ const stepOvers = {
       const s = smooth(t, from, from + 0.55);
       const w = bump(t, from - 0.12, from, from + 0.55, from + 0.7);
       player = reach(player, side > 0 ? 'footR' : 'footL', [side * (-0.12 + 0.54 * s), 0.12 + 0.26 * Math.sin(Math.PI * s), 0.36 + 0.5 * Math.sin(Math.PI * s)], w);
-      player = { ...player, roll: player.roll - 0.2 * side * w, twist: player.twist - 0.3 * side * w };
+      player = { ...player, hip: player.hip + 0.03 * w, hipX: player.hipX - 0.1 * side * bump(t, from - 0.2, from + 0.05, from + 0.3, from + 0.6) + 0.07 * side * bump(t, from + 0.35, from + 0.6, from + 0.65, from + 0.85), roll: player.roll - 0.24 * side * bump(t, from + 0.1, from + 0.5, from + 0.6, from + 0.85), twist: player.twist - 0.32 * side * w };
     });
     return { ...home(t, 6, player, ball), camera: REST };
   },

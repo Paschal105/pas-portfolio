@@ -1,7 +1,7 @@
 // Turns a path across the pitch into a person walking, jogging or sprinting along
 // it, using the recorded strides in mocap.js.
 import { CHANNELS, GAITS, JUMP } from './mocap';
-import { bump, clamp, lerp, mix, POSES, smooth, track } from './pose';
+import { bump, clamp, lerp, mix, mixAngle, POSES, smooth, toWorld, track } from './pose';
 
 const at = Object.fromEntries(CHANNELS.map((name, i) => [name, i]));
 const toPose = (v) => {
@@ -53,9 +53,16 @@ function gait(phase, speed, going) {
   return { ...pose, lean, footL: step(pose.footL), footR: step(pose.footR) };
 }
 
+export const BALL = 0.13;
+// Ball at the feet: pushed ahead, caught up with, pushed again.
+export const atFeet = (player) => {
+  const p = player.phase ?? 0;
+  return toWorld(player, [0.08, BALL, 0.55 + 0.32 * Math.sin(Math.PI * (p - Math.floor(p)))]);
+};
+
 const DT = 0.02;
 // path(t) gives [x, f, yaw]. Works out every step once, so any moment can be shown.
-export function walk(path, end) {
+export function walk(path, end, sync = []) {
   const count = Math.ceil(end / DT) + 3;
   const spots = Array.from({ length: count }, (_, i) => path(i * DT));
   const spot = (i) => spots[clamp(i, 0, count - 1)];
@@ -84,6 +91,13 @@ export function walk(path, end) {
     phase += (speed * DT) / strideAt(speed);
     return [phase, speed, push[i][0], push[i][1], vx, vf];
   });
+  // Lines the steps up with a trick: right before it, and again right after it.
+  // The jump from one to the other is halfway, where the trick hides it.
+  const offsets = sync.map(([t, wanted]) => wanted - steps[Math.round(t / DT)][0]);
+  steps.forEach((step, i) => {
+    const which = sync.findIndex(([t], k) => k === sync.length - 1 || i * DT < (t + sync[k + 1][0]) / 2);
+    if (which >= 0) step[0] += offsets[which] + 20;
+  });
   const moment = (t) => {
     const where = clamp(t / DT, 0, count - 1.001);
     const i = Math.floor(where);
@@ -104,6 +118,59 @@ export function walk(path, end) {
   };
 }
 
+// Rounds off a path so nobody changes speed in an instant.
+function flowing(path, end) {
+  const REACH = 9;
+  const spots = Array.from({ length: Math.ceil(end / DT) + 2 }, (_, i) => {
+    const sum = [0, 0];
+    for (let k = -REACH; k <= REACH; k++) path((i + k) * DT).forEach((v, n) => (sum[n] += v * (REACH + 1 - Math.abs(k))));
+    return sum.map((v) => v / (REACH + 1) ** 2);
+  });
+  return (t) => {
+    const where = clamp(t / DT, 0, spots.length - 1.001);
+    const i = Math.floor(where);
+    return spots[i].map((v, k) => lerp(v, spots[i + 1][k], where - i));
+  };
+}
+
+// Someone running through [time, x, f] points. They look where they run, unless
+// face says otherwise: [from, until, direction] or [from, until, direction, let go, done].
+// turn adds a spin on top, flow rounds off every change of speed, and sync is
+// [time, phase] pairs that say which foot is down when.
+export function runner({ stand = POSES.idle, from = 0, face = [], turn = () => 0, sync, flow = false }, ...keys) {
+  const keyed = track(...keys.map(([t, x, f]) => [t, [x, f]]));
+  const end = keys.at(-1)[0];
+  const count = Math.ceil(end / DT) + 2;
+  const path = flow ? flowing(keyed, end) : keyed;
+  // Heading, held while standing and smoothed so nobody snaps round.
+  let heading = from;
+  const raw = Array.from({ length: count }, (_, i) => {
+    const [xa, fa] = path((i - 1) * DT);
+    const [xb, fb] = path((i + 1) * DT);
+    if (Math.hypot(xb - xa, fb - fa) / (2 * DT) > 0.9) heading = mixAngle(heading, Math.atan2(xa - xb, fb - fa), 1);
+    return heading;
+  });
+  const yaws = raw.map((_, i) => {
+    let sum = 0;
+    let all = 0;
+    for (let k = -11; k <= 11; k++) {
+      sum += raw[Math.min(Math.max(i + k, 0), count - 1)] * (12 - Math.abs(k));
+      all += 12 - Math.abs(k);
+    }
+    return sum / all;
+  });
+  const yawAt = (t) => {
+    const where = Math.min(Math.max(t / DT, 0), count - 1.001);
+    const i = Math.floor(where);
+    const own = yaws[i] + (yaws[i + 1] - yaws[i]) * (where - i);
+    return face.reduce((yaw, [a, b, to, c, d]) => mixAngle(yaw, to, smooth(t, a, b) * (c === undefined ? 1 : 1 - smooth(t, c, d))), own) + turn(t);
+  };
+  const steps = walk((t) => [...path(t), yawAt(t)], end, sync);
+  const pose = (t) => steps(t, stand);
+  pose.feet = (t) => atFeet(pose(t)); // where the ball is while they dribble it
+  return pose;
+}
+
 const walks = new Map();
 // The same, for a path made with track().
 export function travel(path, t, stand) {
@@ -115,7 +182,7 @@ export function travel(path, t, stand) {
 /* ---------- Whole-body moves ---------- */
 
 // Poses on a timeline, joined by one smooth curve instead of stop and start.
-function film(...keys) {
+export function film(...keys) {
   const full = keys.map(([t, pose]) => [t, { ...POSES.idle, ...pose }]);
   const curves = Object.keys(POSES.idle).map((name) => {
     const wide = (v) => (name.startsWith('arm') ? [0, 1, 2, 3].map((i) => v[i] ?? 0) : v);
@@ -137,7 +204,7 @@ export const kick = film(
   [0.44, { hip: 0.9, lean: 0.14, twist: 0.18, pelvis: [-0.05, 0.15, 0], footL: [-0.12, 0.2, -0.42], toeL: 0.9, footR: [0.05, 0.3, 0.44], armL: [0.4, 0.35, 0.9], armR: [-0.3, 0.35, 0.9] }],
   [0.62, { hip: 0.89, lean: 0.14, footL: [-0.12, 0.36, -0.3], toeL: 0.9, footR: [0.1, 0.09, 0.22], armL: [-0.2, 0.3, 1], armR: [0.2, 0.3, 1] }],
 );
-const keepPlace = (pose, next) => ({ ...next, x: pose.x, f: pose.f, yaw: pose.yaw, tilt: pose.tilt, phase: pose.phase });
+export const keepPlace = (pose, next) => ({ ...next, x: pose.x, f: pose.f, yaw: pose.yaw, tilt: pose.tilt, phase: pose.phase });
 export const act = (pose, shape, w) => (w <= 0 ? pose : keepPlace(pose, mix(pose, shape, w)));
 export const shoot = (pose, t, strike) => act(pose, kick(t - strike), bump(t, strike - 0.42, strike - 0.24, strike + 0.4, strike + 0.72));
 

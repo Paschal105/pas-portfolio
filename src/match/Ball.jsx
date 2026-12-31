@@ -1,7 +1,7 @@
 import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { IcosahedronGeometry, Quaternion, Vector3 } from 'three';
-import { BALL } from './moves';
+import { BALL } from './gait';
 import { match } from './state';
 
 const RADIUS = BALL;
