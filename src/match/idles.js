@@ -1,7 +1,8 @@
 // What he gets up to when someone stays on a page for a while. Every one starts
 // and ends where he waits, and the page stays readable the whole time.
-import { act, passing, pickFrom, runner, shoot, spot, touch } from './plays';
-import { arguing, BALL, breathe, CELEBRATE, FINALE, GOAL, IN_NET, inNet, juggling, mixBall, NET, park, PARKED, REST, siuuu, STOPS, WIDE_BALL } from './moves';
+import { act, kick, shoot, siuuu } from './gait';
+import { passing, pickFrom, runner, spot, touch } from './plays';
+import { arguing, BALL, breathe, CELEBRATE, FINALE, GOAL, IN_NET, inNet, juggling, mixBall, NET, park, PARKED, REST, STOPS, WIDE_BALL } from './moves';
 import { bump, POSES, reach, smooth, track } from './pose';
 
 // Eases out of the waiting pose and back into it.
@@ -33,7 +34,7 @@ const toeTaps = {
     const rolls = bump(t, 3.6, 4, 6.4, 6.8);
     const side = Math.sin(t * 6.5);
     const ball = mixBall(mixBall(PARKED, spotOn, Math.max(taps, rolls)), [0.21 * side, BALL, 0.34], rolls);
-    let player = act(breathe(t), { ...POSES.idle, hip: 0.84, lean: 0.16, headPitch: -0.45, armL: [0.1, 0.5, 0.7], armR: [0.1, 0.5, 0.7] }, Math.max(taps, rolls));
+    let player = act(breathe(t), { ...POSES.idle, hip: 0.89, lean: 0.16, headPitch: -0.45, armL: [0.1, 0.5, 0.7], armR: [0.1, 0.5, 0.7] }, Math.max(taps, rolls));
     player = { ...player, y: 0.03 * Math.abs(Math.cos(t * 11)) * taps, roll: player.roll + 0.08 * side * rolls };
     const sole = [0, BALL * 2 + 0.07, 0.26];
     player = reach(player, 'footR', sole, taps * smooth(beat, -0.1, 0.8));
@@ -72,8 +73,8 @@ const atTheScreen = (() => {
       const holder = () => mixBall(PARKED, ready, smooth(t, 0.3, 0.8));
       const ball = passing(t, holder, [strike, 4.2, spot(...lens), 0.15], [4.2, 5.3, spot(0.17, BALL, 0.5), 0.5]);
       let player = breathe(t);
-      player = act(player, POSES.windUp, bump(t, 1.1, 1.45, 1.6, 1.8));
-      player = act(player, { ...POSES.strike, footR: [0.22, 0.42, 0.34] }, bump(t, 1.65, 1.8, 2.15, 2.6));
+      // Everything but the last tenth of a second of the kick.
+      player = act(player, kick(track([1.2, -0.44], [1.62, -0.1], [1.8, -0.06], [2.5, -0.3])(t)), bump(t, 1.2, 1.4, 1.95, 2.5));
       player = shoot(player, t, strike);
       player = touch(player, 'footR', ball, bump(t, 5.05, 5.3, 5.4, 5.8));
       player = { ...player, headYaw: 0, headPitch: 0.05 };

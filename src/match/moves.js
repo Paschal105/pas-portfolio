@@ -1,4 +1,5 @@
-import { bump, clamp, lerp, mix, phaseAt, POSES, reach, smooth, toLocal, toWorld, track, travel } from './pose';
+import { shoot, siuuu, travel } from './gait';
+import { bump, clamp, lerp, mix, POSES, reach, smooth, toLocal, toWorld, track } from './pose';
 
 export const BALL = 0.13;
 export const GOAL = { width: 7.32, height: 2.44, depth: 2, f: 52.5 };
@@ -13,11 +14,11 @@ export const REST = [0.9, 1.25, 4.7, 0, 0.92, 0, 34];
 export const shifted = (f) => REST.map((v, i) => (i === 2 || i === 5 ? v + f : v));
 export const FINALE = [-0.9, 1.2, CELEBRATE - 5.7, 0.1, 1.25, CELEBRATE, 38];
 
-export const mixBall = (a, b, w) => a.map((v, i) => lerp(v, b[i], w));
+export const mixBall = (a, b, w) => a.map((v, i) => lerp(v, b[i] ?? 0, w));
 
 // Ball at the feet: pushed ahead, caught up with, pushed again.
 const atFeet = (player) => {
-  const p = phaseAt(player.f + Math.abs(player.x) * 0.5);
+  const p = player.phase ?? 0;
   return toWorld(player, [0.08, BALL, 0.55 + 0.32 * Math.sin(Math.PI * (p - Math.floor(p)))]);
 };
 // At rest the right boot sits on top of the ball.
@@ -33,16 +34,25 @@ const arc = (t, a, b, from, to, height) => {
 
 /* ---------- Page poses ---------- */
 
-export const breathe = (time) => ({
-  ...POSES.idle,
-  hip: 0.885 + 0.008 * Math.sin(time * 2),
-  lean: 0.03 + 0.02 * Math.sin(time * 2),
-  footL: [-0.15, 0.08, -0.06],
-  armL: [0.05 * Math.sin(time * 1.1), 0.2, 0.3],
-  armR: [-0.05 * Math.sin(time * 1.1), 0.2, 0.3],
-  headYaw: 0.35 * Math.sin(time * 0.6),
-  headPitch: 0.05 * Math.sin(time * 0.9),
-});
+// Looks somewhere, holds it, then looks somewhere else.
+const glance = (time) => {
+  const n = Math.floor(time / 2.3);
+  const spot = (k) => Math.sin(k * 12.9898) * 0.42;
+  return lerp(spot(n - 1), spot(n), smooth(time - n * 2.3, 0, 0.45));
+};
+// Standing with the weight drifting from one leg to the other.
+export const breathe = (time) => {
+  const sway = Math.sin(time * 0.62) * 0.75 + Math.sin(time * 0.97 + 1) * 0.25;
+  const breath = Math.sin(time * 1.9);
+  return {
+    ...POSES.idle,
+    hip: 0.925 - 0.006 * Math.abs(sway), hipX: 0.028 * sway, pelvis: [0, 0.03 * sway, 0.045 * sway],
+    lean: 0.035 + 0.012 * breath, roll: -0.03 * sway, twist: 0.04 * Math.sin(time * 0.5),
+    footL: [-0.15, 0.08, -0.06], kneeL: 0.18, kneeR: 0.18,
+    armL: [0.04 + 0.04 * Math.sin(time * 0.8), 0.17 + 0.012 * breath, 0.32, 0.3], armR: [0.02 - 0.04 * Math.sin(time * 0.7), 0.17 + 0.012 * breath, 0.36, -0.3],
+    headYaw: glance(time), headPitch: 0.03 * Math.sin(time * 0.7),
+  };
+};
 
 function waiting(time) {
   const player = breathe(time);
@@ -81,7 +91,8 @@ export function arguing(time) {
   const mine = smooth(Math.sin(time * 0.9), -0.25, 0.25); // whose turn it is
   const jab = Math.sin(time * 7);
   const stand = (x, side) => ({
-    ...POSES.idle, x, f: CELEBRATE, yaw: side * 1.95, hip: 0.885 + 0.006 * Math.sin(time * 2.4 + side), lean: 0.08,
+    ...POSES.idle, x, f: CELEBRATE, yaw: side * 1.95, hip: 0.92, lean: 0.07,
+    hipX: 0.03 * Math.sin(time * 1.1 + side), pelvis: [0, 0, 0.05 * Math.sin(time * 1.1 + side)],
     armL: [-0.35, 0.62, 1.35], armR: [-0.35, 0.62, 1.35],
   });
   const talk = (pose, w) => mix(pose, {
@@ -271,16 +282,6 @@ const rainbow = {
 export const NET = GOAL.f - STOPS[5];
 const SHOT = { strike: 2.2, goal: 3.0, target: [2.6, 1.85, NET + 1.75] };
 
-// Run up, jump, half a turn in the air, and land facing the camera. The path
-// must take off at (0, CELEBRATE - 0.75) and turn him by half a circle.
-export function siuuu(player, t, jump) {
-  const place = { x: player.x, f: player.f, yaw: player.yaw };
-  let pose = mix(player, POSES.leap, smooth(t, jump - 0.1, jump + 0.16));
-  pose = mix(pose, POSES.land, smooth(t, jump + 0.42, jump + 0.64));
-  pose = mix(pose, POSES.siu, smooth(t, jump + 0.7, jump + 1.03));
-  const air = clamp((t - jump) / 0.64);
-  return { ...pose, ...place, y: 4 * 0.52 * air * (1 - air) };
-}
 export const siuuuCamera = (jump) => [
   [jump - 0.52, [2.6, 1, 8.6, 0.6, 1.1, 14, 46]],
   [jump + 0.28, [0.7, 0.7, CELEBRATE - 4.8, 0, 1.6, CELEBRATE, 48]],
@@ -325,11 +326,7 @@ const oneOnOne = {
       [2.6, [0.12, 8.2, -0.1]], [3.15, [0.1, 8.7, 0]], [4.7, [0.02, CELEBRATE - 0.75, 0]], [5.35, [0, CELEBRATE, -Math.PI]],
     );
     let player = travel(path, t);
-    const place = { x: player.x, f: player.f, yaw: player.yaw };
-    const shape = (pose, w) => { player = { ...mix(player, pose, w), ...place }; };
-    shape(POSES.windUp, bump(t, 1.86, 2.06, 2.1, 2.2));
-    shape(POSES.strike, bump(t, 2.1, 2.2, 2.22, 2.36));
-    shape(POSES.follow, bump(t, 2.22, 2.42, 2.55, 2.95));
+    player = shoot(player, t, SHOT.strike);
     player = siuuu(player, t, 4.72);
 
     const { strike, goal, target } = SHOT;

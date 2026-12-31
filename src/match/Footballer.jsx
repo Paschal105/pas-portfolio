@@ -59,21 +59,23 @@ function placeRig({ bones, rest, undo, length }, pose) {
     bones[name].position.copy(rest[name]).sub(rest[from]).applyQuaternion(bones[from].quaternion).add(bones[from].position);
 
   body.setFromEuler(euler.set(-pose.lean, pose.twist, pose.roll, 'YXZ'));
-  bones.pelvis.position.set(0, pose.hip * TALLER, 0);
-  bones.pelvis.quaternion.slerpQuaternions(still, body, 0.35);
+  bones.pelvis.position.set(pose.hipX, pose.hip * TALLER, -pose.hipF);
+  const [pitch, turn, drop] = pose.pelvis;
+  bones.pelvis.quaternion.slerpQuaternions(still, body, 0.35).multiply(nod.setFromEuler(euler.set(-pitch, turn, drop, 'YXZ')));
   attach('spine', 'pelvis');
-  bones.spine.quaternion.slerpQuaternions(still, body, 0.7);
+  bones.spine.quaternion.slerpQuaternions(bones.pelvis.quaternion, body, 0.54);
   attach('chest', 'spine');
   bones.chest.quaternion.copy(body);
 
-  nod.setFromEuler(euler.set(pose.lean * 0.7 + pose.headPitch, pose.headYaw - pose.twist * 0.8, -pose.roll * 0.6, 'XYZ'));
+  // The eyes stay level while the body works underneath.
+  nod.setFromEuler(euler.set(pose.lean * 0.75 + pose.headPitch, pose.headYaw - pose.twist * 0.95, -pose.roll * 0.9, 'XYZ'));
   attach('neck', 'chest');
   bones.neck.quaternion.slerpQuaternions(still, nod, 0.45).premultiply(body);
   attach('head', 'neck');
   bones.head.quaternion.copy(nod).premultiply(body);
 
   for (const [s, side] of SIDES) {
-    const [swing, out, elbow] = pose[`arm${s}`];
+    const [swing, out, elbow, twist = 0] = pose[`arm${s}`];
     attach(`clavicle${s}`, 'chest');
     // The shoulder lifts as the arm goes up.
     bones[`clavicle${s}`].quaternion.setFromEuler(euler.set(0, 0, side * Math.max(out - 0.5, 0) * 0.28, 'XYZ')).premultiply(body);
@@ -81,7 +83,7 @@ function placeRig({ bones, rest, undo, length }, pose) {
     arm.setFromEuler(euler.set(swing, 0, side * out, 'XYZ')).premultiply(body);
     facing(dir.copy(DOWN).applyQuaternion(arm), front.copy(FORWARD).applyQuaternion(arm), bones[`upperarm${s}`].quaternion).multiply(undo[`upperarm${s}`]);
     attach(`forearm${s}`, `upperarm${s}`);
-    arm.multiply(lower.setFromEuler(euler.set(elbow, 0, 0, 'XYZ')));
+    arm.multiply(lower.setFromEuler(euler.set(elbow, twist, 0, 'YXZ')));
     facing(dir.copy(DOWN).applyQuaternion(arm), front.copy(FORWARD).applyQuaternion(arm), bones[`forearm${s}`].quaternion).multiply(undo[`forearm${s}`]);
     attach(`hand${s}`, `forearm${s}`);
     bones[`hand${s}`].quaternion.copy(bones[`forearm${s}`].quaternion);
@@ -96,7 +98,8 @@ function placeRig({ bones, rest, undo, length }, pose) {
     const span = Math.min(ankle.length(), thigh + shin - 0.004);
     ankle.normalize();
     const along = (thigh ** 2 - shin ** 2 + span ** 2) / (2 * span);
-    front.set(side * 0.12, 0, -1).addScaledVector(ankle, -front.dot(ankle)).normalize();
+    const open = pose[`knee${s}`];
+    front.set(side * Math.sin(open), 0, -Math.cos(open)).addScaledVector(ankle, -front.dot(ankle)).normalize();
     const knee = bones[`shin${s}`].position;
     knee.copy(hip).addScaledVector(ankle, along).addScaledVector(front, Math.sqrt(Math.max(thigh ** 2 - along ** 2, 0)));
     const foot = bones[`foot${s}`].position;

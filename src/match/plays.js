@@ -1,68 +1,52 @@
 // What else can happen. The first trip through the site always plays MOVES;
 // after that every page draws from these as well, so no two matches are alike.
 import {
-  arguing, BALL, CELEBRATE, FINALE, inNet, keeping, mixBall, MOVES, NET, PARKED, REST, settle, shifted, siuuu, siuuuCamera, STEP, together,
+  arguing, BALL, CELEBRATE, FINALE, inNet, keeping, mixBall, MOVES, NET, PARKED, REST, settle, shifted, siuuuCamera, STEP, together,
 } from './moves';
-import { bump, mix, phaseAt, POSES, reach, running, smooth, toLocal, toWorld, track } from './pose';
+import { act, shoot, siuuu, walk } from './gait';
+import { bump, mixAngle, POSES, reach, smooth, toLocal, toWorld, track } from './pose';
 
 /* ---------- Building blocks ---------- */
-
-const turnTo = (from, to, w) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * w;
 
 // Someone running through [time, x, f] points. They look where they run, unless
 // face says otherwise: [from, until, direction] or [from, until, direction, let go, done].
 export function runner({ stand = POSES.idle, from = 0, face = [] }, ...keys) {
   const path = track(...keys.map(([t, x, f]) => [t, [x, f]]));
   const DT = 0.02;
-  const count = Math.ceil(keys.at(-1)[0] / DT) + 2;
-  const steps = Array.from({ length: count }, (_, i) => {
-    const [xa, fa] = path((i - 1) * DT);
-    const [xb, fb] = path((i + 1) * DT);
-    return [xb - xa, fb - fa];
-  });
+  const end = keys.at(-1)[0];
+  const count = Math.ceil(end / DT) + 2;
   // Heading, held while standing and smoothed so nobody snaps round.
   let heading = from;
-  const raw = steps.map(([dx, df]) => {
-    if (Math.hypot(dx, df) / (2 * DT) > 0.9) heading = turnTo(heading, Math.atan2(-dx, df), 1);
+  const raw = Array.from({ length: count }, (_, i) => {
+    const [xa, fa] = path((i - 1) * DT);
+    const [xb, fb] = path((i + 1) * DT);
+    if (Math.hypot(xb - xa, fb - fa) / (2 * DT) > 0.9) heading = mixAngle(heading, Math.atan2(xa - xb, fb - fa), 1);
     return heading;
   });
   const yaws = raw.map((_, i) => {
     let sum = 0;
-    for (let k = -8; k <= 8; k++) sum += raw[Math.min(Math.max(i + k, 0), count - 1)];
-    return sum / 17;
+    let all = 0;
+    for (let k = -11; k <= 11; k++) {
+      sum += raw[Math.min(Math.max(i + k, 0), count - 1)] * (12 - Math.abs(k));
+      all += 12 - Math.abs(k);
+    }
+    return sum / all;
   });
-  const yawAt = (t) => face.reduce(
-    (yaw, [a, b, to, c, d]) => turnTo(yaw, to, smooth(t, a, b) * (c === undefined ? 1 : 1 - smooth(t, c, d))),
-    yaws[Math.min(Math.max(Math.round(t / DT), 0), count - 1)],
-  );
-  let total = 0;
-  const walked = steps.map(([dx, df], i) => {
-    const yaw = yawAt(i * DT);
-    const ahead = -dx * Math.sin(yaw) + df * Math.cos(yaw);
-    total += (Math.hypot(dx, df) / 2) * (ahead < 0 ? -1 : 1); // backwards steps look like backwards steps
-    return total;
-  });
-  const distance = (t) => {
-    const at = Math.min(Math.max(t / DT, 0), count - 1.001);
-    const i = Math.floor(at);
-    return walked[i] + (walked[i + 1] - walked[i]) * (at - i);
+  const yawAt = (t) => {
+    const where = Math.min(Math.max(t / DT, 0), count - 1.001);
+    const i = Math.floor(where);
+    const own = yaws[i] + (yaws[i + 1] - yaws[i]) * (where - i);
+    return face.reduce((yaw, [a, b, to, c, d]) => mixAngle(yaw, to, smooth(t, a, b) * (c === undefined ? 1 : 1 - smooth(t, c, d))), own);
   };
-  const pose = (t) => {
-    const [x, f] = path(t);
-    const [dx, df] = steps[Math.min(Math.max(Math.round(t / DT), 0), count - 1)];
-    const speed = Math.hypot(dx, df) / (2 * DT);
-    return { ...mix(stand, running(distance(t)), smooth(speed, 0.3, 3.2)), x, f, yaw: yawAt(t) };
-  };
+  const steps = walk((t) => [...path(t), yawAt(t)], end);
+  const pose = (t) => steps(t, stand);
   // Where the ball is while they dribble it.
   pose.feet = (t) => {
-    const p = phaseAt(distance(t));
-    return toWorld(pose(t), [0.08, BALL, 0.55 + 0.32 * Math.sin(Math.PI * (p - Math.floor(p)))]);
+    const { phase } = pose(t);
+    return toWorld(pose(t), [0.08, BALL, 0.55 + 0.32 * Math.sin(Math.PI * (phase - Math.floor(phase)))]);
   };
   return pose;
 }
-
-const keepPlace = (pose, next) => ({ ...next, x: pose.x, f: pose.f, yaw: pose.yaw });
-export const act = (pose, shape, w) => (w <= 0 ? pose : keepPlace(pose, mix(pose, shape, w)));
 
 export const spot = (...place) => () => place;
 // Follows the ball from one holder to the next: [leaves, arrives, holder, height, bend].
@@ -85,11 +69,6 @@ export const touch = (player, foot, ball, w) => {
   const [x, y, f] = toLocal(player, ball);
   return reach(player, foot, [x, y - 0.03, f - 0.16], w);
 };
-export function shoot(player, t, strike) {
-  let p = act(player, POSES.windUp, bump(t, strike - 0.34, strike - 0.14, strike - 0.1, strike));
-  p = act(p, POSES.strike, bump(t, strike - 0.1, strike, strike + 0.02, strike + 0.16));
-  return act(p, POSES.follow, bump(t, strike + 0.02, strike + 0.22, strike + 0.35, strike + 0.75));
-}
 const start = (t, player, ball) => settle(t, 1e6, player, ball);
 
 const AWAY = Math.PI; // the way the opponents face

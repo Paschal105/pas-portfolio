@@ -1,4 +1,5 @@
 import { chooseIdle, IDLES } from './idles';
+import { alive, forget } from './flesh';
 import { rest, speedAt, STOPS } from './moves';
 import { choose, PLAYS } from './plays';
 import { mix, smooth } from './pose';
@@ -56,6 +57,7 @@ export function cutTo(page, after = 'goal') {
   match.leftBehind = null;
   before = null;
   fade = 1;
+  forget();
 }
 
 export function advance(dt, still) {
@@ -94,7 +96,9 @@ export function advance(dt, still) {
       state[key] = state[key].map((v, i) => old[i] + (v - old[i]) * w);
     }
   }
-  match.now = state;
+  const pace = still ? 0 : dt * (match.move ? speedAt(match.move, match.t) : 1);
+  match.now = { ...state };
+  for (const role of ['player', ...OTHERS]) if (state[role]) match.now[role] = alive(role, state[role], pace);
 }
 
 // Lets you start and scrub any move from the browser console while developing.
