@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Beat Chef Blaze</title>
+<meta name="claude:search" content="An interactive cooking game and simulator. Pick a dish, choose ingredients, spices and heat, watch pan temperature and time, then serve it to a fiery cartoon judge who scores it out of 100 and explains the real food science behind each result. Bright yellow and tomato-red illustrated kitchen. Also: cooking challenge, chef game, learn to cook, recipe simulator.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Figtree:wght@400;600;800&display=swap">
+<style>
+:root{--sun:#ffcf33;--red:#d3231b;--ink:#2a1512;--white:#fff;--soft:#fff1bd;--steel:#c9cdd0}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--sun);color:var(--ink);color-scheme:light;font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:"Lilita One",Impact,sans-serif;font-weight:400;line-height:1.05;margin:0}
+p{margin:0}
+.wrap{max-width:1240px;margin:auto;padding:0 clamp(16px,3vw,36px)}
+header .wrap{display:flex;align-items:center;gap:8px;padding-block:12px;flex-wrap:wrap}
+header h1{font-size:26px;margin-right:auto}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;border:2px solid var(--ink);background:var(--white);border-radius:10px;padding:6px 14px;font-weight:800;cursor:pointer;touch-action:manipulation}
+button:hover{background:var(--soft)}
+button:disabled{opacity:.45;cursor:default}
+button[aria-pressed=true]{background:var(--ink);color:var(--white)}
+button.go{background:var(--red);color:#fff}
+button.go:hover{background:#a91610}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.go:focus-visible{outline-color:var(--ink)}
+
+/* menu */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:end}
+.hero h2{font-size:clamp(36px,5vw,52px);margin-bottom:14px}
+.hero p{font-size:18px;max-width:46ch}
+.hero div{padding-bottom:36px;align-self:center}
+.hero svg{display:block;width:100%;max-height:380px}
+.redband{background:var(--red);color:#fff;padding-block:32px 48px}
+.redband h2{font-size:32px;margin-bottom:18px}
+.dishes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px}
+.dishes button{display:grid;grid-template-columns:104px minmax(0,1fr);gap:14px;align-items:center;text-align:left;font-weight:400;color:var(--ink);padding:14px;border:0;border-radius:16px;line-height:1.35}
+.dishes h3{font-size:22px;margin-bottom:4px}
+.dishes b{display:block;font-size:14px;margin-top:6px}
+.dishes button:focus-visible{outline-color:var(--ink)}
+
+/* kitchen */
+#kitchen .wrap{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:18px;align-items:start;padding-bottom:32px}
+.stage{border-radius:18px;overflow:hidden;border:3px solid var(--ink);background:#fff}
+.stage svg{display:block;width:100%}
+.say{background:#fff;border-top:3px solid var(--ink);padding:10px 16px;min-height:70px;display:flex;align-items:center;font-weight:600;line-height:1.35}
+.read{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.read>div{background:var(--ink);color:#fff;border-radius:12px;padding:8px 12px;font-size:14px;line-height:1.25}
+.read .big{display:block;font-size:27px;font-variant-numeric:tabular-nums}
+.panel{background:#fff;border-radius:16px;padding:14px 16px;margin-top:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.heat{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;font-weight:800;margin-bottom:12px}
+#heatv{min-width:7.5em;text-align:right}
+input[type=range]{width:100%;height:44px;accent-color:var(--red);margin:0;cursor:pointer}
+#serve{flex:1;font-size:18px;min-width:110px}
+.inpan{list-style:none;margin:0;padding:0}
+.inpan li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid #eadfc0}
+.inpan li:last-child{border:0}
+.inpan span:last-child{text-align:right;font-weight:800}
+.bad{color:var(--red)}
+.pantry{margin-top:0}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.tabs button{flex:none;font-size:14px;padding:4px 11px}
+#find{width:100%;height:44px;border:2px solid var(--ink);border-radius:10px;padding:0 12px;background:#fff}
+#shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+#shelf button{padding:6px 4px;font-size:14px;line-height:1.15;border:0;background:var(--soft);display:flex;flex-direction:column;align-items:center}
+#shelf button:hover{background:var(--sun)}
+#shelf button:active{transform:scale(.95)}
+#shelf svg{width:52px;height:52px}
+#shelf small{font-weight:400;font-size:13px}
+details{background:#fff;border-radius:16px;margin-top:12px;padding:0 16px}
+summary{font-weight:800;padding:12px 0;cursor:pointer;min-height:44px}
+details ol{margin:0;padding:0 0 14px 22px}
+details li{padding:3px 0}
+h3.h{font-size:20px;margin-bottom:6px}
+
+/* scene motion */
+.puff{animation:up 2.6s linear infinite;opacity:0}
+@keyframes up{0%{transform:translateY(0) scale(.5);opacity:0}30%{opacity:var(--o,.5)}100%{transform:translateY(-130px) scale(1.6);opacity:0}}
+.fl{transform-box:fill-box;transform-origin:50% 100%;animation:fl .35s ease-in-out infinite alternate}
+@keyframes fl{to{transform:scaleY(1.18)}}
+.toss{animation:toss .45s ease}
+@keyframes toss{40%{transform:translateY(-26px)}}
+
+/* verdict */
+.vtop{background:var(--red);color:#fff}
+.vtop .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:28px;align-items:center}
+.vtop svg{display:block;width:100%;max-height:430px;align-self:end}
+.vtop h2{font-size:clamp(28px,4vw,42px);margin:6px 0 12px}
+#score{font-size:clamp(84px,13vw,150px);line-height:.95}
+#score small{font-size:.3em}
+.vtop p{font-size:18px;max-width:48ch}
+.vtop .row{margin:18px 0}.vtop button{color:var(--ink)}
+.vbody{padding-block:30px 44px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr);gap:32px;align-items:start}
+.vbody h2{font-size:28px;margin-bottom:14px}
+.bar{margin-bottom:14px;font-weight:800}
+.bar div{display:flex;justify-content:space-between}
+.bar i{display:block;height:16px;background:#fff;border-radius:8px;overflow:hidden}
+.bar i b{display:block;height:100%;background:var(--ink)}
+.bar.low i b{background:var(--red)}
+.note{background:#fff;border-radius:14px;padding:14px 16px;margin-bottom:10px;display:grid;grid-template-columns:58px minmax(0,1fr);gap:12px}
+.note>.big{font-size:26px;color:var(--red)}
+.note.ok>.big{color:var(--ink)}
+.note b{display:block}
+.note p+p{margin-top:4px}
+.log{list-style:none;margin:0;padding:0 0 12px;max-height:360px;overflow:auto}
+.log li{display:grid;grid-template-columns:52px minmax(0,1fr);gap:8px;padding:4px 0;font-variant-numeric:tabular-nums}
+.log li b{font-weight:800}
+.facts{columns:2 300px;column-gap:32px;padding:0 0 12px 20px;margin:0}
+.facts li{break-inside:avoid;padding:4px 0}
+@media(max-width:900px){#kitchen .wrap{display:flex;flex-direction:column;align-items:stretch;gap:0}#kitchen .wrap>div{display:contents}.pantry{margin-top:12px;order:1}#gd{order:2}.inp{order:3}#lg{order:4}.stage{position:sticky;top:0;z-index:2}}
+@media(max-width:900px) and (max-height:620px){.stage{position:static}}
+@media(max-width:640px){.hero,.vtop .wrap,.vbody{grid-template-columns:minmax(0,1fr)}.hero div{padding:8px 0 0}.hero svg{max-height:250px}.vtop svg{max-height:230px;order:2}.vtop .wrap{padding-top:20px}
+header h1{font-size:22px}.panel .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.panel .row[role]{grid-template-columns:repeat(4,minmax(0,1fr))}.panel .row button{padding:4px;font-size:15px}.panel #serve{min-width:0}.heat{margin-bottom:4px}.read .big{font-size:21px}.read>div{padding:7px 9px;font-size:13px}.say{padding:8px 12px;min-height:76px;font-size:15px}#shelf{grid-template-columns:repeat(3,minmax(0,1fr))}.dishes button{grid-template-columns:84px minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*,.puff,.fl,.toss{animation:none!important}.puff{opacity:.35}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>Beat Chef Blaze</h1>
+  <button id="unit" aria-label="Switch temperature units">Use °F</button>
+  <button id="snd" aria-pressed="false">Sound</button>
+  <button id="quit" hidden>Change dish</button>
+</div></header>
+
+<main>
+<section id="menu">
+  <div class="wrap hero">
+    <div><h2>Cook it right, or hear about it</h2>
+    <p>Choose what goes in the pan, how much, how hot and for how long. Heat, water, salt and time behave like they do in a real kitchen. Then Chef Blaze tastes it and tells you exactly why it worked or didn’t.</p></div>
+    <svg id="heroart" viewBox="0 0 420 330" role="img" aria-label="Chef Blaze, a bald judge with a huge moustache, waiting with folded arms"></svg>
+  </div>
+  <div class="redband"><div class="wrap"><h2>Pick your challenge</h2><div class="dishes" id="dishes"></div></div></div>
+  <div class="wrap" style="padding-block:24px 40px"><details id="factbox"><summary id="factsum">Your kitchen notebook</summary><ul class="facts" id="facts"></ul></details></div>
+</section>
+
+<section id="kitchen" hidden><div class="wrap">
+  <div>
+    <div class="stage">
+      <svg viewBox="0 0 800 400" role="img" aria-label="Your pan on the stove, with Chef Blaze watching">
+        <g id="bg"></g><g id="chef" transform="translate(655 160) scale(1.02)"></g><g id="counter"></g>
+        <g id="flames"></g><g id="pan"></g><g id="steam"></g>
+      </svg>
+      <div class="say" id="say" aria-live="polite"></div>
+    </div>
+    <div class="read">
+      <div><span class="big" id="rT"></span><span id="rZ"></span></div>
+      <div><span class="big" id="rC"></span>cooking time</div>
+      <div><span class="big" id="rW"></span>liquid in pan</div>
+    </div>
+    <div class="panel">
+      <div class="heat"><label for="heat">Heat</label><input id="heat" type="range" min="0" max="10" step="1" value="0"><span id="heatv">Off</span></div>
+      <div class="row">
+        <button id="stir">Stir</button><button id="lid" aria-pressed="false">Lid</button><button id="taste">Taste</button><button id="rest">Rest 5 min</button><button id="undo">Undo add</button><button id="serve" class="go">Serve it</button>
+      </div>
+      <div class="row" style="margin-top:10px" role="group" aria-label="Clock speed">
+        <button data-sp="0">Pause</button><button data-sp="10">Normal</button><button data-sp="40">Fast</button><button id="skip">Skip 1 min</button>
+      </div>
+    </div>
+    <div class="panel inp"><h3 class="h">In the pan</h3><ul class="inpan" id="inpan"></ul></div>
+  </div>
+  <div>
+    <div class="panel pantry"><h2 id="dname" style="font-size:26px"></h2><p id="dgoal" style="margin:4px 0 12px"></p>
+      <input id="find" type="search" placeholder="Search the pantry" aria-label="Search the pantry" autocomplete="off">
+      <div class="tabs" id="tabs"></div><div id="shelf"></div></div>
+    <details id="gd"><summary>Show me how it’s done</summary><ol id="guide"></ol></details>
+    <details id="lg"><summary>Cooking log</summary><ul class="log" id="log"></ul></details>
+  </div>
+</div></section>
+
+<section id="verdict" hidden>
+  <div class="vtop"><div class="wrap">
+    <svg id="vart" viewBox="0 0 420 380" role="img" aria-label="Chef Blaze judging your plate"></svg>
+    <div><div id="score" class="big"></div><h2 id="vh" tabindex="-1"></h2><p id="vp"></p>
+      <div class="row"><button id="again">Cook it again</button><button id="other">Pick another dish</button></div></div>
+  </div></div>
+  <div class="wrap vbody" id="vbody">
+    <div><h2>Scorecard</h2><div id="bars"></div><details><summary>What you did, minute by minute</summary><ul class="log" id="vlog"></ul></details></div>
+    <div><h2>What you did and what it did</h2><div id="notes"></div></div>
+  </div>
+</section>
+</main>
+
+<script>
+const $=i=>document.getElementById(i),clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+const mem={get(k,d){try{return JSON.parse(localStorage.getItem('blaze-'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('blaze-'+k,JSON.stringify(v))}catch{}}};
+let F=mem.get('f',/^en-US/.test(navigator.language)),best=mem.get('best',{}),known=mem.get('facts',[]);
+const deg=c=>F?Math.round(c*1.8+32)+'°F':Math.round(c)+'°C';
+const mmss=s=>{s=Math.floor(s);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+
+/* ---------- pantry ----------
+ g grams of solids, w water ml, f fat g, salt g, and flavour points:
+ ac acid, sw sweet, hot, um umami, ar aroma
+ kind: core = cooked by inside temperature, veg/starch = cooked by time */
+const P={
+ steak:{n:'Ribeye steak',q:'250 g',G:'Mains',kind:'core',g:250,k:.0013,f0:.5,bs:180,sh:'steak',c:['#c8433c','#7d4a30']},
+ chicken:{n:'Chicken thigh',q:'500 g, diced',G:'Mains',kind:'core',g:500,k:.0025,f0:.55,bs:260,sh:'cube',N:12,c:['#f3b5a5','#e9c48f']},
+ prawn:{n:'Prawns',q:'200 g',G:'Mains',kind:'core',g:200,k:.006,f0:.6,bs:150,sh:'prawn',N:9,c:['#a9b2b5','#ff8a62']},
+ egg:{n:'Eggs',q:'3, beaten',G:'Mains',kind:'core',g:150,k:.008,f0:.85,bs:120,sh:'egg',N:8,c:['#ffc62e','#ffe06b']},
+ rice:{n:'Long-grain rice',q:'300 g',G:'Mains',kind:'starch',g:300,ab:1.5,ok:[840,1200],mid:960,bs:240,sh:'grain',N:110,c:['#fbf6e6','#fff3d0']},
+ pasta:{n:'Spaghetti',q:'200 g',G:'Mains',kind:'starch',g:200,ab:1.3,ok:[540,690],mid:600,bs:240,sh:'strand',N:11,c:['#f0cf73','#f7df9a']},
+ onion:{n:'Onion',q:'1, sliced',G:'Veg',kind:'veg',g:120,ok:[240,3600],bs:300,sw:.6,ar:.6,sh:'ring',N:8,c:['#fff','#f3dfa8']},
+ garlic:{n:'Garlic',q:'2 cloves',G:'Veg',kind:'veg',g:8,ok:[20,3600],bs:55,ar:1,sh:'clove',N:7,c:['#fffbe8','#f6e7b2']},
+ ginger:{n:'Ginger',q:'1 tbsp',G:'Veg',kind:'veg',g:10,ok:[20,3600],bs:80,ar:1,hot:.2,sh:'clove',N:6,c:['#ecd07c','#d9b65a']},
+ pepper:{n:'Red pepper',q:'1, sliced',G:'Veg',kind:'veg',g:120,ok:[120,2400],bs:300,sw:.5,sh:'strip',N:8,c:['#e3301f','#c93a22']},
+ mushroom:{n:'Mushrooms',q:'150 g',G:'Veg',kind:'veg',g:150,ok:[180,2400],bs:280,um:1.5,sh:'cap',N:7,c:['#efe3d2','#c9a883']},
+ spinach:{n:'Spinach',q:'60 g',G:'Veg',kind:'veg',g:60,ok:[20,300],bs:200,sh:'leaf',N:9,c:['#3f9a3c','#2f6d2d']},
+ tomato:{n:'Tinned tomatoes',q:'400 g tin',G:'Veg',kind:'veg',g:60,w:340,ok:[300,5000],bs:200,ac:2,sw:.6,um:1,sh:'blob',ic:'can',N:9,c:['#e5321f','#c72a17']},
+ bonnet:{n:'Scotch bonnet',q:'1, chopped',G:'Veg',kind:'veg',g:8,ok:[20,5000],bs:110,hot:3,sh:'strip',N:4,c:['#ff7a14','#e8620c']},
+ neutral:{n:'Vegetable oil',q:'1 tbsp',G:'Fats & liquids',f:14,smoke:230,ic:'bottle',c:['#f4c93c']},
+ olive:{n:'Extra virgin olive oil',q:'1 tbsp',G:'Fats & liquids',f:14,smoke:195,ic:'bottle',c:['#8fa125']},
+ butter:{n:'Butter',q:'15 g',G:'Fats & liquids',f:13,smoke:175,ar:.4,ic:'block',c:['#ffdf6e']},
+ water:{n:'Water',q:'250 ml',G:'Fats & liquids',w:250,ic:'jug',c:['#8fd3ee']},
+ coconut:{n:'Coconut milk',q:'400 ml tin',G:'Fats & liquids',w:270,f:70,g:60,sw:1.2,ar:.6,ic:'can',c:['#fff']},
+ cream:{n:'Cream',q:'60 ml',G:'Fats & liquids',w:36,f:21,g:3,sw:.2,ic:'jug',c:['#fff6dd']},
+ salt:{n:'Salt',q:'¼ tsp, 1.5 g',G:'Seasoning',salt:1.5,ic:'shaker',c:['#fff']},
+ salt4:{n:'Salt',q:'1 tsp, 6 g',G:'Seasoning',salt:6,ic:'shaker',c:['#fff']},
+ bpepper:{n:'Black pepper',q:'¼ tsp',G:'Seasoning',ar:1,hot:.3,ic:'shaker',c:['#3b312c'],late:1},
+ cube:{n:'Stock cube',q:'1 cube, 10 g',G:'Seasoning',salt:4.5,um:2,ar:.5,g:5,ic:'cube',c:['#c98b2c']},
+ soy:{n:'Soy sauce',q:'1 tbsp',G:'Seasoning',salt:2.5,um:1.5,w:11,ic:'bottle',c:['#3a1a10']},
+ sugar:{n:'Sugar',q:'1 tsp',G:'Seasoning',sw:1.5,g:4,ic:'shaker',c:['#ffeef0']},
+ lemon:{n:'Lemon juice',q:'1 tbsp',G:'Seasoning',ac:2,w:14,ic:'lemon',c:['#ffe23d']},
+ parm:{n:'Parmesan',q:'20 g',G:'Seasoning',g:13,f:6,salt:.35,um:2,ic:'block',c:['#f1d58a']},
+ paste:{n:'Tomato paste',q:'1 tbsp',G:'Seasoning',g:12,ac:.5,sw:.4,um:1,ic:'can',c:['#b81f12']},
+ curry:{n:'Curry powder',q:'1 tsp',G:'Spices & herbs',ar:1.2,hot:.3,pow:1,ic:'jar',c:['#e0a010']},
+ cumin:{n:'Ground cumin',q:'1 tsp',G:'Spices & herbs',ar:1.2,pow:1,ic:'jar',c:['#a5702b']},
+ garam:{n:'Garam masala',q:'1 tsp',G:'Spices & herbs',ar:1.2,pow:1,hot:.1,ic:'jar',c:['#7c4526']},
+ paprika:{n:'Smoked paprika',q:'1 tsp',G:'Spices & herbs',ar:1,pow:1,hot:.1,ic:'jar',c:['#c2371a']},
+ flakes:{n:'Chilli flakes',q:'¼ tsp',G:'Spices & herbs',hot:1,pow:1,ic:'jar',c:['#e0301b']},
+ thyme:{n:'Thyme',q:'1 sprig',G:'Spices & herbs',ar:1,hardy:1,sh:'leaf',N:4,c:['#6f8d4e','#5a7040']},
+ bay:{n:'Bay leaf',q:'1 leaf',G:'Spices & herbs',ar:.8,hardy:1,sh:'leaf',N:2,c:['#7d9150','#6b7c42']},
+ basil:{n:'Fresh basil',q:'small handful',G:'Spices & herbs',ar:1.2,fresh:1,sh:'leaf',N:6,c:['#2f9440','#3f5c30']},
+ coriander:{n:'Fresh coriander',q:'small handful',G:'Spices & herbs',ar:1.2,fresh:1,sh:'leaf',N:6,c:['#46a93f','#4a6632']}
+};
+const GROUPS=['Mains','Veg','Fats & liquids','Seasoning','Spices & herbs'];
+
+/* ---------- dishes: ranges are flavour points for `nom` grams of food ---------- */
+const D={
+ eggs:{n:'Scrambled eggs',lv:'Easy, 3 minutes',goal:'Soft, creamy curds. Not a rubber mat.',nom:165,must:[['egg'],['butter','olive','neutral']],fit:'egg butter olive neutral cream parm bpepper coriander basil mushroom spinach flakes thyme'.split(' '),
+  ar:[.3,3.5],hot:[0,1.4],ac:[0,1],um:[0,5],fat:[8,45],
+  g:()=>[`Add 1 butter. Set heat to 4 and wait until the pan passes ${deg(100)}.`,'Add the eggs and one ¼ tsp of salt.','Stir every 20 seconds or so to keep the curds small.',`Kill the heat when the eggs read about ${deg(72)}.`,'A little pepper, then serve straight away. They keep cooking in a hot pan.']},
+ steak:{n:'Pan-seared steak',lv:'Medium, 10 minutes',goal:'Dark crust, medium-rare middle, rested.',nom:290,must:[['steak'],['neutral','olive','butter']],fit:'steak neutral olive butter garlic thyme bpepper mushroom onion lemon paprika'.split(' '),
+  ar:[1,5],hot:[0,1.6],ac:[0,2],um:[0,5],fat:[8,50],
+  g:()=>[`Add vegetable oil and set heat to 7. Wait for ${deg(200)}.`,'Add the steak, two ¼ tsp of salt and one pepper.','Leave it alone for about 3½ minutes, then flip.',`About 2 minutes later turn the heat down to 4, add butter, garlic and thyme.`,`Turn it off at ${deg(51)} inside. Hit Rest: it climbs a few more degrees.`]},
+ pasta:{n:'One-pot tomato spaghetti',lv:'Medium, 20 minutes',goal:'Al dente pasta in a glossy tomato sauce.',nom:850,must:[['pasta'],['tomato'],['garlic','onion']],fit:'pasta tomato garlic onion olive neutral butter water parm basil thyme bay bpepper flakes sugar mushroom spinach pepper paste cream chicken prawn cube'.split(' '),
+  ar:[2,6.5],hot:[.3,4],ac:[1.5,4.5],um:[2,8],fat:[14,75],liq:[50,260],
+  g:()=>['Two olive oils, heat 5, then sliced onion for about 4 minutes. Stir now and then.','Garlic and a pinch of chilli flakes for 30 seconds, no longer.','Pour in tomatoes and 250 ml water, one tsp of salt, then the spaghetti.','Heat 5, no lid, stirring every couple of minutes so it doesn’t stick. About 10 minutes once it’s bubbling.','Off the heat: parmesan and basil. Taste, adjust the salt, serve.']},
+ jollof:{n:'Jollof rice',lv:'Hard, 35 minutes',goal:'Separate grains, deep red, spicy, just dry enough.',nom:1050,must:[['rice'],['tomato'],['onion'],['bonnet','flakes']],fit:'rice tomato onion bonnet flakes neutral pepper paste curry thyme bay cube garlic ginger water chicken bpepper paprika butter prawn'.split(' '),
+  ar:[4,10],hot:[2,6.5],ac:[1.5,5],um:[2,9],fat:[24,85],liq:[0,80],
+  g:()=>['Three oils, heat 5, onion for about 4 minutes, stirring.','Tomato paste, scotch bonnet, curry powder and thyme. Fry 1 minute to wake them up.','Add tinned tomatoes and bay. Cook at heat 5 for about 8 minutes until it thickens.','Stock cube, one tsp of salt, 250 ml water, then the rice. Stir once.','When it bubbles, heat 3, lid on, about 16 minutes. Don’t keep stirring. Turn off, rest, serve.']},
+ curry:{n:'Coconut chicken curry',lv:'Hard, 30 minutes',goal:'Tender chicken, bloomed spices, bright finish.',nom:1100,must:[['chicken','prawn'],['coconut'],['curry','garam','cumin']],fit:'chicken prawn coconut curry garam cumin onion garlic ginger tomato neutral butter bonnet flakes paprika lemon coriander spinach pepper sugar cube water paste bay bpepper'.split(' '),
+  ar:[5,13],hot:[1,5.5],ac:[1,5],um:[0,7],fat:[45,130],liq:[120,400],
+  g:()=>['Two vegetable oils, heat 7. Brown the chicken for about 5 minutes, stirring once or twice.','Heat 5, add onion for 4 minutes, then garlic and ginger for 30 seconds.','Two curry powders, one cumin and chilli flakes straight into the hot fat for 30 seconds.','Coconut milk and one tsp of salt. Scrape the pan with a stir.',`Heat 4 for about 12 minutes. The chicken must pass ${deg(74)}.`,'Finish with lemon juice and coriander, then taste. It will probably want another ¼ tsp or two of salt.']},
+ free:{n:'Freestyle',lv:'No recipe, no mercy',goal:'Cook anything. It is judged on heat, salt, balance and technique.',nom:600,must:[],fit:null,ar:[1.5,8],hot:[0,4],ac:[.4,4.5],um:[1,8],fat:[8,75],
+  g:()=>['Start with a fat and get the pan hot before anything goes in.','Brown first, then add garlic and spices, then liquid.','Season to about 1% salt by weight, tasting as you go.','Finish with something fresh or sour.']}
+};
+
+/* ---------- facts ---------- */
+const FACT={
+ maillard:()=>`Browning flavour (the Maillard reaction) gets going at around ${deg(140)}. A wet pan is stuck near ${deg(100)}, so it steams food instead.`,
+ crowd:()=>'Cold food drags the pan temperature down. That’s why cooks brown meat in batches.',
+ garlic:()=>'Garlic is sugary and low in water, so small pieces can go from golden to bitter in under a minute.',
+ smoke:()=>`Past its smoke point, fat breaks down and tastes acrid: roughly ${deg(175)} for butter, ${deg(195)} for extra virgin olive oil, ${deg(230)} for refined vegetable oil.`,
+ salt:()=>'Most savoury food tastes right at around 1% salt by weight: about 10 g for every kilo.',
+ chicken:()=>`Food-safety agencies advise cooking chicken to ${deg(74)} in the middle. Colour isn’t a reliable test; a thermometer is.`,
+ steak:()=>`Medium-rare is about ${deg(54)}. The USDA’s safety advice for whole cuts is ${deg(63)} plus a 3-minute rest, so go higher for anyone pregnant, elderly or unwell.`,
+ egg:()=>`Eggs set between about ${deg(62)} and ${deg(75)}. Go much past that and the proteins squeeze out water. The USDA’s safe point is ${deg(71)}.`,
+ bloom:()=>'Many spice aromas dissolve in fat, not water. Frying ground spices for 30 seconds in oil spreads their flavour through the dish.',
+ rest:()=>'A rested steak keeps climbing by a few degrees, and its juices thicken as it cools slightly, so less runs out when you cut it.',
+ pasta:()=>'Pasta sheds starch as it cooks. That cloudy starch helps oil and water hold together in a glossy sauce.',
+ rice:()=>'Rice softens when its starch absorbs hot water. Run out of water early and the centre stays chalky.',
+ herbs:()=>'Tender herbs such as basil and coriander lose their aroma in minutes of heat. Woody ones such as thyme and bay need time.',
+ acid:()=>'A squeeze of acid makes food taste brighter without making it saltier. Try lemon before reaching for more salt.',
+ chilli:()=>'Capsaicin, the burn in chilli, dissolves in fat but barely in water. Dairy calms it better than a glass of water.',
+ cube:()=>'Stock cubes are often around half salt. Count them as salt when you season.',
+ tomato:()=>'Tomatoes are rich in glutamate, the savoury umami compound. Cooking off water concentrates it.',
+ scorch:()=>'Thick, starchy food can burn at the bottom while the top is cool. Stirring or lowering the heat stops it.',
+ prawn:()=>`Prawns are done at about ${deg(63)}, when they turn opaque and curl into a loose C. A tight O means overcooked.`,
+ lid:()=>'A lid traps steam, so the pot loses far less water. Lid on for rice, lid off to thicken a sauce.'
+};
+let S=null,view='menu',R=null,undo=null;
+const fresh=d=>({dish:d,t:0,knob:0,T:20,lid:false,water:0,abs:0,fat:0,solid:0,salt:0,ac:0,sw:0,hot:0,um:0,items:[],adds:[],fats:[],bitter:0,scorch:0,stirs:0,lastStir:0,rested:false,speed:10,log:[],flags:{},tasted:0,msg:''});
+const mass=()=>S.solid+S.water+S.abs+S.fat, wet=()=>S.water>10, saltPct=()=>S.salt/Math.max(mass(),1)*100;
+const it=id=>S.items.filter(x=>x.id===id);
+
+/* ---------- actions ---------- */
+function log(x){S.log.push([S.t,x])}
+function say(x,fact){S.msg=x+(fact?' '+FACT[fact]():'');if(fact)learn(fact);if($('say'))$('say').textContent=S.msg}
+function learn(k){if(!known.includes(k)){known.push(k);mem.set('facts',known)}}
+function once(k,x,fact,mood){if(S.flags[k])return;S.flags[k]=1;S.mood=mood??-1;say(x,fact)}
+
+function add(id){
+  undo=JSON.stringify(S);
+  const p=P[id],Tb=S.T,w0=wet(),m=mass();
+  S.adds.push({id,t:S.t,T:Tb,wet:w0,fat:S.fat});
+  S.solid+=p.g||0;S.water+=p.w||0;S.fat+=p.f||0;
+  for(const k of['salt','ac','sw','hot','um'])S[k]+=p[k]||0;
+  if(p.smoke)S.fats.push(id);
+  if(p.kind){
+    const same=S.items.find(x=>x.id===id&&S.t-x.t<20&&p.kind!=='core');
+    if(same)same.n++;else S.items.push({id,n:1,t:S.t,core:id==='steak'?20:5,max:0,cook:0,b:[0,0],side:0,T0:Tb,w0});
+  }
+  const cold=(p.kind?p.g:0)+(p.w||0)*2;
+  if(cold)S.T-=(S.T-15)*cold/(cold+m+900);
+  if(wet())S.T=Math.min(S.T,100);
+  S.rested=false;
+  log(`Added ${p.n.toLowerCase()} (${p.q}) at ${deg(Tb)}`);
+  react(id,Tb,w0);
+}
+function react(id,Tb,w0){
+  const p=P[id];S.mood=0;
+  if(p.kind==='core'&&id!=='egg'){
+    if(w0)return say('Into the liquid? Fine for a stew, but you’ll get no crust.','maillard');
+    if(Tb<150){S.mood=-1;return say('Hear that? No, because there’s no sizzle! That pan is cold.','maillard')}
+    if(!S.fat){S.mood=-1;return say('No fat in the pan! That’s going to weld itself to the metal.')}
+    if(S.T<140){S.mood=-1;return say('You crowded it. Listen to the sizzle die.','crowd')}
+    S.mood=1;return say(id==='steak'?'That’s a sizzle! Now leave it alone and let the crust form.':'Good sizzle. Let it colour before you fuss with it.');
+  }
+  if(id==='egg'){if(Tb>165&&!w0){S.mood=-1;return say('That pan is far too hot for eggs. They’ll seize up in seconds!','egg')}return say('Gentle now. Keep them moving.','egg')}
+  if(id==='garlic')return say(S.T>175&&!wet()?'Garlic in a pan that hot? You’ve got seconds. Stay with it!':'Garlic’s in. Don’t you dare walk away.','garlic');
+  if(p.pow&&!w0){if(!S.fat)return say('Dry spice in a dry pan. Get some fat in there to carry it.','bloom');if(Tb>200){S.mood=-1;return say('Too hot! Ground spice scorches in seconds at that heat.','bloom')}if(Tb>85){S.mood=1;return say('Smell that? That’s spice blooming in fat.','bloom')}}
+  if(p.pow)return say('Raw spice into liquid. It works, but frying it first gives you more.','bloom');
+  if(id==='cube')return say('Go easy with the salt after that.','cube');
+  if(p.salt){const s=saltPct();if(mass()>80&&s>1.7){S.mood=-1;return say('Are you curing a ham? That’s too much salt!','salt')}return say('Season, then taste. Every time.','salt')}
+  if(id==='rice')return say('Rice in. It needs enough liquid to drink.','rice');
+  if(id==='pasta'){if(S.water<250)return say('That’s not enough liquid for pasta.','pasta');return say('Pasta’s in. Stir it early or it clumps.','pasta')}
+  if(p.fresh)return say(S.t<60?'Fresh herbs at the very start? They’ll be gone by the end.':'Fresh herbs. Make sure this is the finish.','herbs');
+  if(p.hardy)return say('Woody herb. Give it time to work.','herbs');
+  if(p.ac>=2&&id==='lemon')return say('A bit of acid. Now taste it.','acid');
+  if(p.hot>=1)return say(id==='bonnet'?'Scotch bonnet! Respect it.':'Bringing the heat.','chilli');
+  if(id==='tomato')return say('Let those cook down. Raw tin is not a flavour.','tomato');
+  if(p.smoke)return say(id==='butter'?'Butter’s lovely, but it burns easily.':'Fat’s in. Now get it hot.','smoke');
+  say(p.n+' is in. Keep an eye on the heat.');
+}
+function turn(){
+  const st=it('steak').length;
+  S.items.forEach(x=>x.side^=1);S.stirs++;S.lastStir=S.t;
+  log(st?'Flipped the steak':'Stirred');
+  if(st&&S.items.some(x=>x.id==='steak'&&x.b[x.side^1]<.5&&!wet()))say('Flipped too soon! There’s no colour on that side yet.','maillard');
+  else if(st)say('Look at that side. Now give the other one the same love.');
+  else if(it('rice').some(x=>x.cook>240)){S.riceStir=(S.riceStir||0)+1;if(S.riceStir>2)say('Stop stirring the rice! You’re turning it into porridge.','lid')}
+}
+function taste(){
+  if(!S.items.length)return say('Taste what? There’s no food in there.');
+  if(it('chicken').some(x=>x.core<74))return say('Put that spoon down! That chicken is still raw.','chicken');
+  S.tasted++;S.mood=0;const s=saltPct(),d=D[S.dish],r=mass()/d.nom,o=[];
+  o.push(s<.35?'It’s bland, barely any salt.':s<.75?'It needs a bit more salt.':s<=1.35?'Salt is spot on.':s<=1.8?'It’s on the salty side.':'It’s painfully salty.');
+  if(S.hot>d.hot[1]*r)o.push('The chilli is taking over.');else if(S.hot<d.hot[0]*r)o.push('It wants some chilli.');
+  if(S.ac<d.ac[0]*r)o.push('It’s flat. Something sour would lift it.');else if(S.ac>d.ac[1]*r)o.push('It’s sharp and sour.');
+  if(aroma()<d.ar[0]*r)o.push('Not much aroma yet.');
+  if(S.bitter>.5||S.scorch>.5)o.push('There’s a burnt, bitter note.');
+  const raw=S.items.find(x=>P[x.id].ok&&x.cook<P[x.id].ok[0]);if(raw)o.push(P[raw.id].n+(raw.id==='onion'||raw.id==='tomato'?' still tastes raw.':' isn’t cooked through yet.'));
+  log('Tasted: '+o[0].toLowerCase());say('You taste it. '+o.join(' '));
+}
+function rest(){
+  S.knob=0;
+  if(it('steak').length&&!wet()){S.t+=300;it('steak').forEach(x=>{x.core+=x.core>40?3:0;x.max=Math.max(x.max,x.core)});S.T=Math.max(30,S.T-120);S.rested=true}
+  else{for(let i=0;i<300;i++)step(true);S.rested=true}
+  log('Rested 5 minutes off the heat');it('steak').length?say('Patience. I like that.','rest'):say('Five minutes off the heat. It carries on cooking in what heat is left.');
+}
+
+/* ---------- simulation, one cooking second ---------- */
+function step(quiet){
+  S.t++;
+  const w=wet(),m=mass(),raw=w?60+S.knob*14+(S.lid?8:0):20+S.knob*28,tgt=S.knob?raw:22;
+  const tau=tgt>S.T?(w?40+S.water*.15:60+m*.05):(w?500:100);
+  S.T+=(tgt-S.T)/tau;if(w)S.T=Math.min(S.T,100);
+  const T=S.T;
+  if(w&&T>80&&S.knob){const e=(.02+(T>=97?Math.max(0,raw-100)/100*.55:0))*(S.lid?.15:1);S.water=Math.max(0,S.water-e)}
+  const still=S.t-S.lastStir;
+  for(const x of S.items){
+    const p=P[x.id];
+    if(p.kind==='core'){const e=w?T:Math.max(20,T*p.f0);x.core+=(e-x.core)*p.k*(e<x.core?.4:1);x.max=Math.max(x.max,x.core)}
+    else{
+      const f=clamp((T-60)/40,0,1.2);
+      if(p.kind==='starch'){if(S.water>0&&f){x.cook+=f;if(x.cook<=p.mid){const q=Math.min(S.water,p.ab*p.g*x.n*f/p.mid);S.water-=q;S.abs+=q}}}
+      else x.cook+=f;
+    }
+    if(!w&&T>140){const r=(T-140)/80/p.bs;if(x.id==='steak')x.b[x.side]+=r;else{x.b[0]+=r;x.b[1]=x.b[0]}}
+  }
+  if(!w&&S.fat)for(const f of new Set(S.fats)){const o=T-P[f].smoke;if(o>0)S.bitter+=o/30/70*(f==='butter'?.7:1)}
+  const thick=S.items.some(x=>P[x.id].kind==='starch');
+  if(thick){if(!w&&T>112)S.scorch+=(T-112)/60/60;else if(w&&S.knob>=5&&still>200&&S.water<450)S.scorch+=(S.knob-4)/500}
+  else if(w&&S.knob>=7&&still>240&&S.water<250&&S.items.length)S.scorch+=1/250;
+  if(!quiet)watch();
+}
+function watch(){
+  const st=it('steak')[0],ch=it('chicken')[0],eg=it('egg')[0],g=it('garlic')[0];
+  if(g&&g.b[0]>.8)once('g1','Garlic’s golden! Add liquid or drop the heat now.','garlic',0);
+  if(g&&g.b[0]>1.7)once('g2','The garlic is black. That bitterness goes through everything.','garlic');
+  if(S.bitter>.25)once('sm','Smoke! Your fat is burning. Turn it down!','smoke');
+  if(S.scorch>.25)once('sc','I can smell the bottom catching!','scorch');
+  if(it('rice').some(x=>x.cook<840&&x.cook>200)&&S.water<8)once('ri','The pot’s run dry and the rice is still hard. Add water!','rice');
+  if(it('pasta').some(x=>x.cook>530))once('pa','Pasta’s nearly there. Get ready.','pasta',1);
+  if(st&&st.b[st.side]>1&&st.b[st.side^1]<.3)once('s1','That side has a proper crust. Flip it!','maillard',1);
+  if(st&&st.core>49)once('s2',`Steak is ${deg(st.core)} inside. Pull it soon and rest it.`,'rest',0);
+  if(st&&st.core>64)once('s3','You’re making a shoe! It’s overdone.','steak');
+  if(ch&&ch.core>=74)once('c1',`Chicken has reached ${deg(74)}. It’s safe.`,'chicken',1);
+  if(eg&&eg.core>70)once('e1','Eggs are ready. Get them out of that pan!','egg',0);
+  if(eg&&eg.core>84)once('e2','They’re rubber! You could bounce them.','egg');
+}
+function aroma(){
+  let a=0;
+  for(const x of S.adds){const p=P[x.id];if(!p.ar)continue;let k=1,age=S.t-x.t;
+    if(p.pow)k=!x.wet&&x.fat&&x.T>85?(x.T>200?.4:1.4):!x.wet&&x.T>200?.4:.9;
+    if(p.fresh)k=age>300?.4:1;if(p.hardy)k=age<45?.5:1;
+    a+=p.ar*k}
+  return a;
+}
+
+/* ---------- judging ---------- */
+function judge(){
+  const d=D[S.dish],r=Math.max(.35,mass()/d.nom),c={done:30,salt:20,bal:20,tech:20,dish:10},notes=[];let cap=100,ref='';
+  const ding=(k,p,what,why,fix)=>{p=Math.round(Math.min(p,c[k]));c[k]-=p;if(p>0)notes.push({p,what,why,fix})};
+  const good=(what,why)=>notes.push({p:0,what,why});
+  const food=S.items;
+  if(!food.some(x=>P[x.id].g>30)){ding('done',30,'You served a pan with no real food in it.','There is nothing to judge.','Add a main ingredient and cook it.');cap=5}
+  for(const x of food){const p=P[x.id],n=p.n;
+    if(x.id==='steak'){
+      const C=x.core;
+      if(C<42){ding('done',26,`The steak was only ${deg(C)} inside.`,'It was raw and cold in the middle, with chewy fat.',`Cook until about ${deg(51)}, then rest it.`);cap=Math.min(cap,40)}
+      else if(C<51)ding('done',10,`The steak finished at ${deg(C)}.`,'That’s rare. The fat hadn’t softened.','Give it another minute.');
+      else if(C<=58)good(`Steak at ${deg(C)} inside.`,'A warm, pink middle. That’s medium-rare, exactly as ordered.');
+      else if(C<=64)ding('done',8,`The steak reached ${deg(C)}.`,'It went past medium-rare to medium, so it lost some juice.',`Take it off at ${deg(51)}. Resting adds a few degrees.`);
+      else ding('done',clamp(12+(C-64)*1.2,12,28),`The steak reached ${deg(C)}.`,'Hot muscle fibres shrink and wring out their juice. It was grey and dry.',`Use the reading in the pan list and stop at ${deg(51)}.`);
+      const [a,b]=x.b,lo=Math.min(a,b),hi=Math.max(a,b);
+      if(hi>2.1)ding('tech',12,'One side of the steak burned.','Past deep brown, the crust turns to carbon and tastes bitter.','Flip sooner or drop the heat.');
+      else if(lo<.35)ding('tech',12,hi<.35?'The steak has no crust.':'Only one side was seared.',FACT.maillard(),'Hot pan first, then about 3 to 4 minutes a side.');
+      else if(lo<.65)ding('tech',5,'The sear was pale on one side.','Less browning means less roasted, savoury flavour.','Hotter pan or another minute.');
+      else good('A proper crust on both sides.',FACT.maillard());
+      if(S.rested)good('You rested the steak.',FACT.rest());else ding('tech',5,'You served the steak without resting it.','The juices were still thin and ran all over the plate.','Give it 5 minutes off the heat.');
+    }
+    else if(x.id==='chicken'){
+      if(x.core<74&&x.max<74){ding('done',30,`The chicken only reached ${deg(x.max)}.`,'Salmonella and campylobacter can survive that. It could make people ill.',FACT.chicken());cap=Math.min(cap,15);ref='raw chicken'}
+      else if(x.b[0]>2.2)ding('done',12,'The chicken burned on the outside.','It dried to a hard, bitter shell.','Lower the heat once it’s golden.');
+      else good(`Chicken cooked to ${deg(x.max)}.`,'Safe all the way through. Thigh has enough collagen to stay juicy when it goes higher.');
+      if(S.dish==='curry'||S.dish==='free')if(x.b[0]<.3)ding('tech',5,'The chicken never browned.',FACT.maillard(),'Brown it in a hot pan before any liquid goes in.');
+    }
+    else if(x.id==='prawn'){
+      if(x.max<58){ding('done',24,`The prawns only reached ${deg(x.max)}.`,'They were grey and raw.',FACT.prawn());cap=Math.min(cap,20);ref='raw prawns'}
+      else if(x.max>78)ding('done',14,`The prawns hit ${deg(x.max)}.`,'Overcooked prawns tighten up and go rubbery.','Add them for the last 2 to 3 minutes only.');
+      else good('Prawns opaque and tender.',FACT.prawn());
+    }
+    else if(x.id==='egg'){
+      if(x.core<60){ding('done',26,`The eggs only reached ${deg(x.core)}.`,'They were still liquid.',FACT.egg());cap=Math.min(cap,25);ref='raw egg'}
+      else if(x.core<68)ding('done',9,`The eggs stopped at ${deg(x.core)}.`,'Loose and wet, and under the safe temperature.','Another 20 seconds would do it.');
+      else if(x.max<=81)good(`Eggs at ${deg(x.core)}.`,'Just set, so they held on to their moisture.');
+      else ding('done',clamp(8+(x.max-81)*1.2,8,26),`The eggs got to ${deg(x.max)}.`,'The proteins tightened and squeezed out water. Rubber.',`Lower heat, and stop at about ${deg(72)}.`);
+      if(S.stirs<2&&S.dish==='eggs')ding('tech',9,'You barely stirred the eggs.','They set in one solid sheet instead of soft curds.','Stir every 20 seconds or so.');
+      else if(S.dish==='eggs')good('You kept the eggs moving.','Stirring breaks up the setting protein into small, creamy curds.');
+      if(x.b[0]>.8)ding('tech',7,'The eggs browned.','Browned egg tastes sulphurous and dry.','Heat 3 to 4 is plenty.');
+    }
+    else if(p.kind==='starch'){
+      const [lo,hi]=p.ok,mins=(x.cook/60).toFixed(0);
+      if(x.cook<lo)ding('done',clamp((lo-x.cook)/lo*42,5,28),`${n} had about ${mins} minutes of proper cooking.`,'It was hard and chalky in the centre because the starch hadn’t absorbed enough hot water.',`Aim for ${lo/60} to ${hi/60} minutes, with enough liquid.`);
+      else if(x.cook>hi*1.05)ding('done',clamp((x.cook-hi)/hi*45,5,24),`${n} cooked for about ${mins} minutes.`,'The starch burst and it went to mush.',`Stop by ${hi/60} minutes.`);
+      else good(`${n} cooked just right.`,x.id==='pasta'?FACT.pasta():FACT.rice());
+    }
+    else if(p.ok){
+      const [lo,hi]=p.ok,b=x.b[0];
+      if(x.id==='garlic'?b>1.7:x.id==='bonnet'||x.id==='ginger'?b>2.2:b>2.6)ding('tech',x.id==='garlic'?8:6,`You burned the ${n.toLowerCase()}.`,x.id==='garlic'?FACT.garlic():'Burnt sugar turns bitter and that taste spreads.','Lower heat, or add liquid sooner.');
+      else if(x.cook<lo)ding('done',x.id==='tomato'?7:x.id==='onion'?6:4,`${n} went in too late or too cool.`,x.id==='tomato'?'It tasted sharp and tinny, like it came straight from the tin.':'It was still raw and harsh.',`Give it at least ${lo<60?lo+' seconds':lo/60+' minutes'} of real heat.`);
+      else if(x.cook>hi)ding('done',4,`${n} cooked too long.`,'It collapsed and lost its colour.','Add it near the end.');
+      else if(x.id==='onion'&&b>.35)good('Sweet, golden onions.','Slow heat drives off water, then browns the onion’s own sugars.');
+    }
+  }
+  // salt
+  const s=saltPct(),sx=s.toFixed(1)+'% salt by weight';
+  if(s<.75)ding('salt',clamp((.8-s)*28,3,20),`The dish was ${sx}.`,s<.3?'Bland. Without salt, every other flavour is muted.':'A little under-seasoned, so the flavours stayed quiet.',FACT.salt());
+  else if(s>1.4)ding('salt',clamp((s-1.35)*22,3,20),`The dish was ${sx}.`,s>2.2?'Inedibly salty.':'Too salty. It buried everything else.',S.adds.some(a=>a.id==='cube')?FACT.cube():FACT.salt());
+  else good(`Seasoned at ${sx}.`,'Right in the zone. Salt also dampens bitterness, so other flavours come forward.');
+  if(s>2.6)cap=Math.min(cap,45);
+  // balance
+  const rng=(v,[a,b],big,loWhat,loWhy,hiWhat,hiWhy)=>{a*=r;b*=r;if(v<a*.95)ding('bal',clamp((a-v)/a*big,1,big),loWhat,loWhy[0],loWhy[1]);else if(v>b*1.05)ding('bal',clamp((v-b)/b*big*1.4,2,big+3),hiWhat,hiWhy[0],hiWhy[1])};
+  const ar=aroma();
+  rng(ar,d.ar,8,'Not enough herbs, spice or aromatics.',['Salt alone gives taste. Aroma gives a dish its character.','Build a base with garlic, spice or herbs.'],'Too much herb and spice.',['They fought each other and turned dusty and bitter.','Pick two or three, and measure in teaspoons.']);
+  rng(S.hot,d.hot,6,'No chilli warmth.',['This dish expects a kick.','Add chilli flakes or a scotch bonnet.'],'Far too much chilli.',['Capsaicin triggers pain receptors, so you stop tasting anything else.',FACT.chilli()]);
+  rng(S.ac,d.ac,5,'Nothing sour to lift it.',['The dish tasted heavy and flat.',FACT.acid()],'Too much acid.',['It made my face fold in half.','A pinch of sugar or some fat rounds off sourness.']);
+  rng(S.um,d.um,5,'It lacked savoury depth.',['Umami comes from glutamates, and there weren’t many here.','Try parmesan, tomato paste, mushrooms or stock.'],'Too much savoury seasoning.',['It tasted like a packet of instant soup.','Choose one or two umami sources.']);
+  rng(S.fat,d.fat,6,'Not enough fat.',['Fat carries aroma and stops food sticking. This was dry and thin.','A tablespoon or two makes the difference.'],'Swimming in fat.',['It coated the mouth and dulled the flavour.','Measure your oil, don’t pour.']);
+  if(S.sw>4.5*r)ding('bal',clamp((S.sw/r-4)*2.5,3,10),'It was too sweet.','Sugar should balance a savoury dish, not lead it.','Use a teaspoon at most.');
+  if(c.bal>=18)good('The flavours balanced.','Salt, fat, acid, heat and aroma each did their job without shouting.');
+  // technique
+  const pow=S.adds.filter(a=>P[a.id].pow);
+  if(pow.length){if(pow.some(a=>!a.wet&&a.T>200))ding('tech',5,'Ground spice hit a pan that was too hot.','Fine powder scorches in seconds and goes bitter.','Turn it down to about 5 first.');
+    else if(pow.some(a=>!a.wet&&a.fat&&a.T>85))good('You bloomed the spices in hot fat.',FACT.bloom());
+    else ding('tech',3,'The spices never met hot fat.',FACT.bloom(),'Fry them 30 seconds before adding liquid.')}
+  const fr=S.adds.filter(a=>P[a.id].fresh);
+  if(fr.some(a=>S.t-a.t>300))ding('tech',3,'Fresh herbs went in too early.',FACT.herbs(),'Stir them in at the very end.');
+  else if(fr.length)good('Fresh herbs at the finish.',FACT.herbs());
+  if(S.bitter>.35)ding('tech',clamp(S.bitter*6,3,12),'You let the fat smoke.',FACT.smoke(),'Turn it down when you see wisps.');
+  if(S.scorch>.7){ding('tech',clamp(S.scorch*7,5,16),'The bottom of the pan burned.',FACT.scorch(),'Lower the heat, stir, or add a splash of water.');if(S.scorch>2.5)cap=Math.min(cap,45)}
+  else if(S.dish==='jollof'&&S.scorch>.1)good('A touch of smoky crust at the bottom.','Party-style jollof is prized for exactly that lightly toasted bottom-pot flavour.');
+  if(S.riceStir>2)ding('tech',6,'You kept stirring the rice.','Stirring knocks starch off the grains and makes them gluey.','Stir once, put the lid on, walk away.');
+  if(d.liq){const[lo,hi]=d.liq;if(S.water<lo)ding('tech',7,'It cooked dry.','There was no sauce left to coat anything.','Lower heat, lid on, or a splash of water.');else if(S.water>hi)ding('tech',clamp((S.water-hi)/45,3,12),`About ${Math.round(S.water)} ml of liquid was left.`,'It was watery, so the flavour was diluted.','Simmer with the lid off, or start with less.')}
+  // identity
+  d.must.forEach(g=>{if(!g.some(id=>S.adds.some(a=>a.id===id)))ding('dish',5,`It’s missing ${P[g[0]].n.toLowerCase()}${g[1]?' or something like it':''}.`,`You can’t call it ${d.n.toLowerCase()} without it.`,'Check the guide before you start.')});
+  if(d.must[0]&&!d.must[0].some(id=>S.adds.some(a=>a.id===id)))cap=Math.min(cap,30);
+  if(d.fit){const odd=[...new Set(S.adds.map(a=>a.id))].filter(id=>!d.fit.includes(id)&&!id.startsWith('salt'));
+    if(odd.length)ding('dish',odd.length*3,`I found ${odd.map(i=>P[i].n.toLowerCase()).join(', ')} in it.`,`That doesn’t belong in ${d.n.toLowerCase()}. It pulled the flavour off course.`,'Save the experiments for Freestyle.')}
+  else{const k=new Set(S.adds.map(a=>a.id)).size;if(k<4)ding('dish',5,'Only '+k+' ingredient'+(k===1?'':'s')+'.','Freestyle deserves some imagination.','Build a base, a main and a finish.');else if(k>14)ding('dish',6,k+' different ingredients.','When everything is in the pan, nothing stands out.','Edit yourself.')}
+  if(!food.length)for(const k in c)c[k]=0;
+  const sum=Object.values(c).reduce((a,b)=>a+b,0);
+  notes.sort((a,b)=>b.p-a.p);
+  return{total:Math.min(sum,cap),capped:sum>cap?cap:0,ref,c,notes,name:d.n,t:S.t};
+}
+function verdictText(o){
+  const t=o.total,w=o.notes[0]?.p?o.notes[0]:null;
+  if(o.ref)return['I’m not eating that!',`Serving ${o.ref} is the one thing I never forgive, because it can put someone in hospital. Your score is capped until you get that right.`];
+  if(t>=92)return['That is stunning.','I came here to shout and you’ve ruined my evening. I’d pay for this. I’d queue for this.'];
+  if(t>=80)return['Now that’s cooking!','You controlled the heat and you tasted as you went. '+(w?'Fix one thing: '+w.fix:'')];
+  if(t>=65)return['Decent. Not dazzling.','I finished the plate, but I wasn’t sad when it was over. '+(w?'What held you back: '+w.what:'')];
+  if(t>=45)return['Oh, come on!','There’s a good dish hiding under those mistakes. The big one: '+(w?w.what:'')];
+  if(t>=25)return['What have you done?','My moustache is wilting. Start here: '+(w?w.what+' '+w.fix:'')];
+  return['Get it off my table!','I’ve scraped better things off a boot. '+(w?w.what+' '+w.fix:'')];
+}
+
+/* ---------- drawing ---------- */
+const mix=(a,b,t)=>{const h=x=>{x=x.slice(1);if(x.length<4)x=[...x].map(c=>c+c).join('');return[0,2,4].map(i=>parseInt(x.substr(i,2),16))},A=h(a),B=h(b);t=clamp(t,0,1);return'#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('')};
+const shade=(c,b)=>b<=1?mix(c,'#9a5a24',b*.75):mix(mix(c,'#9a5a24',.75),'#1c1210',b-1);
+const dk=(c,t=.3)=>mix(c,'#2a1512',t);
+const SH={
+ steak:c=>`<path d="M-46-4C-50-30-10-34 14-27 46-22 56 2 40 17 20 31-4 16-24 21-44 23-45 10-46-4Z" transform="translate(0 7)" fill="${dk(c,.5)}"/><path d="M-46-4C-50-30-10-34 14-27 46-22 56 2 40 17 20 31-4 16-24 21-44 23-45 10-46-4Z" fill="${c}" stroke="${mix(c,'#ffe9c4',.75)}" stroke-width="5"/><path d="M-28-8c10-8 18 2 28-6M-8 8c10-6 18 0 30-8M8-14c8 2 10 0 16 4" stroke="${mix(c,'#ffe9c4',.45)}" stroke-width="3" fill="none" stroke-linecap="round"/>`,
+ cube:c=>`<rect x="-17" y="-12" width="34" height="27" rx="8" fill="${dk(c)}"/><rect x="-17" y="-15" width="34" height="22" rx="8" fill="${c}"/><path d="M-9-9h12" stroke="#fff" stroke-opacity=".45" stroke-width="4" stroke-linecap="round"/>`,
+ prawn:c=>`<path d="M14-10C2-20-16-12-14 4-13 14 0 18 8 12" fill="none" stroke="${c}" stroke-width="11" stroke-linecap="round"/><path d="M-4-14l2 8M-14-4l8 2M-10 9l6-5" stroke="${dk(c,.25)}" stroke-width="2"/><path d="M8 12l10 0-4 7z" fill="${dk(c,.2)}"/>`,
+ egg:c=>`<path d="M-24 4C-28-10-12-10-8-14 2-20 12-8 20-8 30-4 24 10 12 11 2 18-20 16-24 4Z" fill="${dk(c,.2)}"/><path d="M-24 0C-28-14-12-14-8-18 2-24 12-12 20-12 30-8 24 6 12 7 2 14-20 12-24 0Z" fill="${c}"/><path d="M-12-6c6-6 10 0 16-4" stroke="#fff" stroke-opacity=".6" stroke-width="4" fill="none" stroke-linecap="round"/>`,
+ grain:c=>`<ellipse rx="8" ry="3.4" fill="${c}" stroke="${dk(c,.25)}"/>`,
+ strand:c=>`<path d="M-48 4C-30-22-8 20 12-4 26-20 40-6 50 4" fill="none" stroke="${dk(c,.3)}" stroke-width="7" stroke-linecap="round"/><path d="M-48 3C-30-23-8 19 12-5 26-21 40-7 50 3" fill="none" stroke="${c}" stroke-width="4.5" stroke-linecap="round"/>`,
+ ring:c=>`<path d="M-20 6C-16-16 16-16 20 6" fill="none" stroke="${dk(c,.25)}" stroke-width="8" stroke-linecap="round"/><path d="M-20 5C-16-17 16-17 20 5" fill="none" stroke="${c}" stroke-width="5" stroke-linecap="round"/>`,
+ clove:c=>`<path d="M-8 4C-8-6 2-10 9-7 8 3 0 9-8 4Z" fill="${c}" stroke="${dk(c,.35)}" stroke-width="1.6"/>`,
+ strip:c=>`<path d="M-18 6C-12-10 8-12 18-4" fill="none" stroke="${dk(c,.3)}" stroke-width="10" stroke-linecap="round"/><path d="M-18 4C-12-12 8-14 18-6" fill="none" stroke="${c}" stroke-width="7" stroke-linecap="round"/>`,
+ cap:c=>`<path d="M-5 0h10v13a5 5 0 0 1-10 0z" fill="${mix(c,'#ffffff',.4)}" stroke="${dk(c,.3)}"/><path d="M-18 2C-18-18 18-18 18 2Z" fill="${c}" stroke="${dk(c,.3)}" stroke-width="1.5"/>`,
+ leaf:c=>`<path d="M-16 6C-12-14 8-14 18-8 14 8-2 14-16 6Z" fill="${c}"/><path d="M-20 9C-8 2 2-2 12-5" stroke="${dk(c,.35)}" stroke-width="2" fill="none"/>`,
+ blob:c=>`<ellipse rx="17" ry="9" fill="${c}"/><ellipse cx="-4" cy="-3" rx="6" ry="2.5" fill="#fff" opacity=".35"/>`
+};
+const IC={
+ bottle:c=>`<path d="M-7-44h14v14c0 8 12 8 12 22v44a6 6 0 0 1-6 6h-26a6 6 0 0 1-6-6V-8c0-14 12-14 12-22z" fill="${c}" stroke="#2a1512" stroke-width="3"/><rect x="-9" y="-46" width="18" height="9" rx="2" fill="#d3231b"/><rect x="-19" y="4" width="38" height="20" fill="#fff"/>`,
+ can:c=>`<rect x="-25" y="-34" width="50" height="70" rx="5" fill="#c9cdd0" stroke="#2a1512" stroke-width="3"/><rect x="-25" y="-22" width="50" height="46" fill="${c}"/><circle r="11" cy="1" fill="${c==='#fff'?'#7a4a2b':'#fff'}"/><path d="M-18-28h36" stroke="#fff" stroke-width="3"/>`,
+ jar:c=>`<rect x="-20" y="-22" width="40" height="56" rx="7" fill="#fff" stroke="#2a1512" stroke-width="3"/><path d="M-18-6h36v32a6 6 0 0 1-6 6h-24a6 6 0 0 1-6-6z" fill="${c}"/><rect x="-23" y="-36" width="46" height="15" rx="4" fill="#2a1512"/>`,
+ shaker:c=>`<path d="M-16-18h32l6 50a4 4 0 0 1-4 4h-36a4 4 0 0 1-4-4z" fill="${c}" stroke="#2a1512" stroke-width="3"/><path d="M-16-18C-16-42 16-42 16-18Z" fill="#c9cdd0" stroke="#2a1512" stroke-width="3"/><g fill="#2a1512"><circle cx="-6" cy="-25" r="2"/><circle cx="6" cy="-25" r="2"/><circle cy="-30" r="2"/></g>`,
+ block:c=>`<path d="M-34-4L-12-22H36L20-4Z" fill="${mix(c,'#ffffff',.45)}"/><path d="M-34-4H20V24H-34Z" fill="${c}"/><path d="M20-4L36-22V6L20 24Z" fill="${dk(c,.22)}"/><path d="M-12-4V24" stroke="${dk(c,.25)}" stroke-width="2"/>`,
+ cube:c=>`<path d="M0-26L28-12 0 2-28-12Z" fill="${mix(c,'#ffffff',.35)}"/><path d="M-28-12L0 2V32L-28 18Z" fill="${c}"/><path d="M28-12L0 2V32L28 18Z" fill="${dk(c,.25)}"/>`,
+ jug:c=>`<path d="M22-14c22-2 20 34-2 32" fill="none" stroke="#2a1512" stroke-width="5"/><path d="M-28-34h52l-5 66a5 5 0 0 1-5 4h-30a5 5 0 0 1-5-4z" fill="#fff" stroke="#2a1512" stroke-width="3"/><path d="M-24-10h45l-4 40a3 3 0 0 1-3 3h-29a3 3 0 0 1-3-3z" fill="${c}"/>`,
+ lemon:c=>`<path d="M-40 2C-30-28 26-32 34-6L42 0 34 8C24 34-28 30-40 2Z" fill="${c}" stroke="${dk(c,.3)}" stroke-width="2"/><path d="M-18-12c8-8 20-8 28-4" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none"/>`
+};
+const icon=id=>{const p=P[id];let b;if(p.ic)b=IC[p.ic](p.c[0]);else{const one=SH[p.sh](p.c[0]);
+  b=p.sh==='steak'?one:p.sh==='strand'?[-18,-6,6,18].map(y=>`<g transform="translate(0 ${y}) scale(.9)">${one}</g>`).join(''):p.sh==='grain'?[[-20,14],[0,16],[20,14],[-11,6],[10,6],[0,-3],[-22,4],[22,4],[0,8]].map(q=>`<g transform="translate(${q[0]*1.45} ${q[1]*1.9-10})scale(2)">${one}</g>`).join(''):[[-15,-13,1],[17,-6,1.1],[-2,18,1.2]].map(q=>`<g transform="translate(${q[0]} ${q[1]}) scale(${q[2]*(p.sh==='clove'?1.7:1)})">${one}</g>`).join('')}
+  return`<svg viewBox="-54 -54 108 108" aria-hidden="true">${b}</svg>`};
+const dishArt={eggs:'egg',steak:'steak',pasta:'pasta',jollof:'rice',curry:'chicken',free:'pepper'};
+const plate=(x,y,s,inner)=>`<g transform="translate(${x} ${y}) scale(${s})"><ellipse cy="14" rx="100" ry="34" fill="#2a1512" opacity=".3"/><ellipse cy="6" rx="100" ry="36" fill="#d9d3c5"/><ellipse rx="100" ry="36" fill="#fff"/><ellipse rx="72" ry="24" fill="#efe9da"/>${inner}</g>`;
+/* deterministic scatter inside an ellipse */
+const spot=(i,k,rx,ry)=>{const a=i*2.399+k*1.7,r=Math.sqrt(((i*.618+k*.37)%1)*.92+.04);return[Math.cos(a)*r*rx,Math.sin(a)*r*ry,(i*47+k*31)%60-30]};
+function foodArt(rx,ry,sc,max=99){
+  let o='';const li=S.items.map((x,k)=>({x,k})),herbs=S.adds.filter(a=>P[a.id].sh==='leaf'&&!P[a.id].kind);
+  const draw=(id,col,n,k)=>{const p=P[id];if(id==='rice'&&S.abs>60)o+=`<ellipse rx="${rx*1.12}" ry="${ry*1.15}" fill="${dk(col,.12)}"/>`;if(S.abs>60&&P[id].kind==='veg')n=Math.ceil(n/2);for(let i=0;i<Math.min(n,id==='rice'?n:max);i++){const[a,b,r]=id==='steak'?[k%2?46*sc:0,k%2?10:-2,0]:spot(i,k+S.stirs*.4,rx,ry);o+=`<g transform="translate(${a.toFixed(1)} ${b.toFixed(1)}) rotate(${r}) scale(${(id==='steak'?1.55:1)*sc})">${SH[p.sh](col)}</g>`}};
+  li.sort((a,b)=>(P[b.x.id].g>150)-(P[a.x.id].g>150)||0);
+  for(const{x,k}of li){const p=P[x.id],c=p.kind==='core'?clamp((x.core-30)/40,0,1):clamp(x.cook/p.ok[0],0,1);
+    let col=mix(p.c[0],p.c[1],c);if(p.kind==='starch'&&S.adds.some(a=>a.id==='tomato'))col=mix(col,'#ee7a35',c*.6);if(x.id==='chicken'&&S.adds.some(a=>a.id==='curry'))col=mix(col,'#e0a010',.35);
+    draw(x.id,shade(col,(x.id==='steak'?x.b[x.side^1]:x.b[0])+(p.kind==='starch'?Math.max(0,S.scorch-.4):0)),(p.N||1)*(p.kind==='starch'?1:x.n),k)}
+  herbs.forEach((h,i)=>{const p=P[h.id];draw(h.id,mix(p.c[0],p.c[1],(S.t-h.t)/400),p.N,i+7)});
+  return o;
+}
+function liquidCol(){let c=[0,0,0],W=0;const mixin=(h,w)=>{const x=mix(h,h,0);[1,3,5].forEach((i,j)=>c[j]+=parseInt(x.substr(i,2),16)*w);W+=w};
+  for(const a of S.adds){const m={water:['#a9d8e6',1],tomato:['#dd3a1f',5],coconut:['#fff3df',3],cream:['#fff3dc',1.5],soy:['#4a2314',2],curry:['#e2a012',3],paste:['#c22a16',2],paprika:['#c2401a',1.5],garam:['#8a4e29',1],cumin:['#a5702b',1]}[a.id];if(m)mixin(...m)}
+  return W?'#'+c.map(v=>Math.round(v/W).toString(16).padStart(2,'0')).join(''):'#bfe3ee'}
+const chef=(mood,ang=0)=>{const skin=mood<0?'#ee8f72':'#f0b48f',sd=dk(skin,.18);return`
+ <path d="M-128 200C-128 90-70 66 0 66S128 90 128 200Z" fill="#fff"/><path d="M40 70c60 10 88 50 88 130H70Z" fill="#dfe3e6"/>
+ <path d="M-34 62L0 104 34 62 44 78 4 122H-4L-44 78Z" fill="#d3231b"/><g fill="#2a1512"><circle cx="-22" cy="140" r="5"/><circle cx="22" cy="140" r="5"/><circle cx="-22" cy="172" r="5"/><circle cx="22" cy="172" r="5"/></g>
+ <g transform="rotate(${ang})"><rect x="-26" y="36" width="52" height="40" rx="16" fill="${sd}"/>
+ <circle cx="-62" cy="-4" r="14" fill="${sd}"/><circle cx="62" cy="-4" r="14" fill="${sd}"/>
+ <path d="M-60-20C-60-84 60-84 60-20V10C60 44 34 60 0 60S-60 44-60 10Z" fill="${skin}"/><path d="M30-62C54-50 60-34 60-20V10C60 40 40 54 18 58 44 30 46-20 30-62Z" fill="${sd}" opacity=".6"/>
+ <path d="M-62-24C-62-46-58-58-44-66-60-112-18-128 0-108 18-130 66-108 44-66 58-58 62-46 62-24 30-38-30-38-62-24Z" fill="#fff"/><path d="M20-116c36-8 50 18 24 50 14 8 18 20 18 42-10-6-20-8-30-10 4-30 0-52-12-82Z" fill="#dfe3e6"/>
+ <ellipse cx="-22" cy="-6" rx="10" ry="${mood<0?7:9}" fill="#fff"/><ellipse cx="22" cy="-6" rx="10" ry="${mood<0?7:9}" fill="#fff"/><circle cx="-21" cy="-4" r="4.5" fill="#2a1512"/><circle cx="21" cy="-4" r="4.5" fill="#2a1512"/>
+ <path d="${mood<0?'M-38-26L-10-14M38-26L10-14':mood>0?'M-38-20Q-24-32-10-22M38-20Q24-32 10-22':'M-37-20L-10-20M37-20L10-20'}" stroke="#2a1512" stroke-width="8" stroke-linecap="round"/>
+ ${mood<0?'<ellipse cy="42" rx="17" ry="11" fill="#5c0f0b"/><path d="M-12 36h24v4h-24z" fill="#fff"/>':mood>0?'<path d="M-20 36Q0 56 20 36Z" fill="#5c0f0b"/>':'<path d="M-12 42h24" stroke="#5c0f0b" stroke-width="4" stroke-linecap="round"/>'}
+ <ellipse cy="10" rx="11" ry="10" fill="${sd}"/><path d="M0 18C-14 12-40 16-52 ${mood>0?18:40}-40 42-14 40 0 30 14 40 40 42 52 ${mood>0?18:40} 40 16 14 12 0 18Z" fill="#2a1512"/></g>`};
+function scene(){
+  let t='<rect width="800" height="400" fill="#ffe28a"/>';
+  for(let y=0;y<5;y++)for(let x=0;x<11;x++)t+=`<rect x="${x*80-(y%2)*40+2}" y="${y*48+2}" width="76" height="44" rx="4" fill="${(x*3+y*5)%7?'#fff3c4':'#ffe9a0'}"/>`;
+  t+=`<rect y="76" width="500" height="10" fill="#7a3b22"/><rect y="86" width="500" height="6" fill="#4d2212"/>`;
+  [['jar','#e0a010',50],['jar','#c2371a',104],['jar','#7c4526',158],['bottle','#8fa125',216],['can','#e5321f',276],['can','#fff',334],['bottle','#3a1a10',392]].forEach(q=>t+=`<g transform="translate(${q[2]} 46) scale(.82)">${IC[q[0]](q[1])}</g>`);
+  $('bg').innerHTML=t;
+  $('counter').innerHTML='<rect y="262" width="800" height="138" fill="#b3b9bd"/><rect y="262" width="800" height="9" fill="#eef1f2"/><rect y="352" width="800" height="48" fill="#8b9296"/><path d="M60 372L110 300H530L580 372Z" fill="#3a2f2d"/><path d="M60 372H580V384H60Z" fill="#1e1615"/><ellipse cx="320" cy="340" rx="150" ry="22" fill="#171010"/>';
+}
+let sigs={};
+const put=(id,sig,html)=>{if(sigs[id]!==sig){sigs[id]=sig;$(id).innerHTML=html()}};
+function drawPan(){
+  const w=wet(),lv=clamp(S.water/900,0,1),q=S.items.map(x=>[x.id,x.n,x.side,Math.round(x.b[0]*8),Math.round(x.b[1]*8),Math.round((x.core||0)/6),Math.round(x.cook/60)].join()).join('|')+S.adds.length+S.stirs+S.lid+Math.round(lv*20)+Math.round(S.scorch*6)+S.fat;
+  put('pan',q,()=>{const cy=262-lv*20,lc=liquidCol();
+   return`<path d="M118 262L-20 236V262L122 288Z" fill="#2a1512"/><path d="M118 262L-20 236V243L120 269Z" fill="#5a4642"/>
+   <path d="M104 250C108 320 150 338 320 338S532 320 536 250Z" fill="#322624"/><path d="M420 334C500 326 532 300 536 250H500C496 296 470 322 420 334Z" fill="#1b1312"/><path d="M122 276c8 26 26 38 60 46" stroke="#75615c" stroke-width="7" stroke-linecap="round" fill="none"/>
+   <ellipse cx="320" cy="250" rx="216" ry="62" fill="#574543"/><ellipse cx="320" cy="253" rx="203" ry="54" fill="#1f1716"/><ellipse cx="320" cy="262" rx="184" ry="43" fill="#30241f"/>
+   <clipPath id="cp"><ellipse cx="320" cy="253" rx="203" ry="54"/></clipPath><g clip-path="url(#cp)">
+   ${S.fat&&!w?`<ellipse cx="320" cy="264" rx="${100+Math.min(S.fat,60)}" ry="${26+Math.min(S.fat,60)/5}" fill="#e8b83a" opacity=".55"/><ellipse cx="270" cy="254" rx="34" ry="5" fill="#fff" opacity=".35"/>`:''}
+   ${w?`<ellipse cx="320" cy="${cy}" rx="${186+lv*14}" ry="${44+lv*8}" fill="${lc}"/><ellipse cx="260" cy="${cy-24}" rx="60" ry="5" fill="#fff" opacity=".35"/>`:''}
+   <g class="toss" transform="translate(320 ${w?cy+2:258})">${foodArt(150,30,1)}</g>
+   ${w&&lv>.3?`<ellipse cx="320" cy="${cy}" rx="200" ry="52" fill="${lc}" opacity=".35"/>`:''}</g>
+   ${S.lid?'<path d="M110 246C130 176 510 176 530 246Z" fill="#e6f1f4" opacity=".62"/><ellipse cx="320" cy="246" rx="212" ry="16" fill="none" stroke="#8b9296" stroke-width="7"/><path d="M170 222c30-26 70-34 110-36" stroke="#fff" stroke-width="8" stroke-linecap="round" fill="none"/><rect x="298" y="174" width="44" height="18" rx="8" fill="#2a1512"/>':''}`});
+  put('flames','f'+S.knob,()=>!S.knob?'':[-120,-80,-40,0,40,80,120].map((x,i)=>{const h=14+S.knob*3.4-Math.abs(x)*.05;return`<g class="fl" style="animation-delay:${i*-.11}s"><path d="M${320+x-14} 350C${320+x-18} ${350-h*.5} ${320+x-4} ${350-h*.6} ${320+x} ${350-h}C${320+x+5} ${350-h*.6} ${320+x+18} ${350-h*.5} ${320+x+14} 350Z" fill="#2f8fe0"/><path d="M${320+x-7} 350C${320+x-8} ${350-h*.3} ${320+x} ${350-h*.4} ${320+x} ${350-h*.6}C${320+x+2} ${350-h*.4} ${320+x+8} ${350-h*.3} ${320+x+7} 350Z" fill="#fff"/></g>`}).join(''));
+  const smoke=!w&&S.fats.some(f=>S.T>P[f].smoke),n=smoke?7:w&&S.T>70?Math.round((S.T-60)/8):S.items.length&&S.T>120?3:0;
+  put('steam','s'+n+smoke,()=>Array.from({length:n},(_,i)=>`<g transform="translate(${200+i*230/Math.max(n-1,1)} 215)"><circle class="puff" r="22" fill="${smoke?'#6b6360':'#fff'}" style="--o:${smoke?.7:.75};animation-delay:${-i*.77}s"/></g>`).join(''));
+  put('chef','c'+S.mood,()=>chef(S.mood||0));
+}
+const zone=T=>wet()?T<70?'warming up':T<85?'steaming':T<97?'gentle simmer':'boiling':T<60?'cold pan':T<140?'warm, no browning':T<=230?'browning':'dangerously hot';
+const hname=k=>k?k+(k<4?', low':k<7?', medium':', high'):'Off';
+function status(x){const p=P[x.id],b=x.id==='steak'?Math.max(...x.b):x.b[0];
+  if(p.kind==='core'){const safe={chicken:74,prawn:63,egg:71,steak:49}[x.id];return[(x.core<safe?(x.id==='steak'?'':'raw, '):'')+deg(x.core)+' inside'+(x.id==='steak'?`, crust ${Math.round(Math.min(x.b[0],2)*100)}/${Math.round(Math.min(x.b[1],2)*100)}%`:''),b>2||(x.id==='chicken'&&x.max<74)]}
+  if(b>1.7&&x.id==='garlic'||b>2.4)return['burnt',1];
+  const [lo,hi]=p.ok;if(x.cook<lo)return[(p.kind==='starch'?'hard':'raw')+', '+mmss(x.cook),0];if(x.cook>hi)return['overcooked, '+mmss(x.cook),1];
+  return[(p.kind==='starch'?'just right':b>.6?'golden':'soft')+', '+mmss(x.cook),0]}
+const logRow=([t,x])=>`<li><b>${mmss(t)}</b><span>${x}</span></li>`;
+function ui(){
+  if(view!=='kitchen')return;drawPan();
+  $('rT').textContent=deg(S.T);$('rZ').textContent=zone(S.T);$('rC').textContent=mmss(S.t);$('rW').textContent=Math.round(S.water)+' ml';
+  $('heat').value=S.knob;$('heatv').textContent=hname(S.knob);$('lid').setAttribute('aria-pressed',S.lid);
+  $('stir').textContent=it('steak').length?'Flip':'Stir';$('undo').disabled=!undo;
+  $('rest').disabled=$('serve').disabled=$('stir').disabled=!S.items.length;
+  document.querySelectorAll('[data-sp]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.sp===S.speed));
+  const seas={};S.adds.filter(a=>!P[a.id].kind).forEach(a=>seas[a.id]=(seas[a.id]||0)+1);
+  const li=S.items.map(x=>{const[s,b]=status(x);return`<li><span>${P[x.id].n}${x.n>1?' × '+x.n:''}</span><span${b?' class="bad"':''}>${s}</span></li>`}).join('')+(Object.keys(seas).length?`<li><span>${Object.entries(seas).map(([k,n])=>`${P[k].n}${k==='salt'?' ¼ tsp':k==='salt4'?' 1 tsp':''}${n>1?' × '+n:''}`).join(', ')}</span></li>`:'');
+  put('inpan',li||'-',()=>li||'<li><span>Empty. Turn on the heat, add some fat, and go. The clock starts with the burner.</span></li>');
+  put('log','l'+S.log.length+F,()=>S.log.map(logRow).reverse().join('')||'<li><b>0:00</b><span>Nothing yet</span></li>');
+}
+
+/* ---------- views ---------- */
+let group='Mains';
+function shelf(){const q=$('find').value.trim().toLowerCase(),ids=Object.keys(P).filter(i=>q?P[i].n.toLowerCase().includes(q):P[i].G===group);
+  $('shelf').innerHTML=ids.map(i=>`<button data-add="${i}">${icon(i)}${P[i].n}<small>${P[i].q}</small></button>`).join('')||'<p>Not in this pantry.</p>';
+  $('tabs').innerHTML=GROUPS.map(g=>`<button data-g="${g}" aria-pressed="${!q&&g===group}">${g}</button>`).join('')}
+function menu(){
+  $('heroart').innerHTML=`<g transform="translate(210 145) scale(1.05)">${chef(-1,-3)}</g><path d="M70 330C78 262 140 262 210 284 280 262 342 262 350 330Z" fill="#dfe3e6"/><path d="M92 330c10-44 70-40 120-20 50-18 106-24 118 20" fill="#fff" stroke="#b3b9bd" stroke-width="4"/>`;
+  $('dishes').innerHTML=Object.entries(D).map(([k,d])=>`<button data-d="${k}">${k==='jollof'?icon('rice').replaceAll('#fbf6e6','#e2561f').replaceAll(dk('#fbf6e6',.25),'#9c3512'):icon(dishArt[k])}<span><h3>${d.n}</h3>${d.goal}<b>${d.lv}${best[k]!=null?' · Best score '+best[k]:''}</b></span></button>`).join('');
+  $('factsum').textContent=`Your kitchen notebook: ${known.length} of ${Object.keys(FACT).length} facts learned`;
+  $('facts').innerHTML=known.filter(k=>FACT[k]).map(k=>`<li>${FACT[k]()}</li>`).join('')||'<li>Cook something. Real cooking facts you run into are collected here.</li>';
+}
+function show(v){view=v;for(const s of['menu','kitchen','verdict'])$(s).hidden=s!==v;$('quit').hidden=v!=='kitchen';
+  if(v==='menu')menu();
+  if(v==='kitchen'){const d=D[S.dish];sigs={};scene();$('dname').textContent=d.n;$('dgoal').textContent=d.goal;$('guide').innerHTML=d.g().map(x=>`<li>${x}</li>`).join('');$('say').textContent=S.msg;shelf();ui()}
+  if(v==='verdict')result()}
+function start(d){S=fresh(d);S.mood=0;undo=null;S.msg=`${D[d].n}. ${D[d].goal} Show me what you’ve got.`;group='Mains';$('find').value='';$('gd').open=!best[d]&&d!=='free';show('kitchen');scrollTo(0,0)}
+let timer=0;
+function serve(){log('Served');S.speed=0;R=judge();const k=S.dish;R.nb=best[k]==null||R.total>best[k];if(R.nb){best[k]=R.total;mem.set('best',best)}
+  R.wait=!matchMedia('(prefers-reduced-motion:reduce)').matches;show('verdict');scrollTo(0,0);
+  if(R.wait)timer=setTimeout(()=>{R.wait=false;if(view==='verdict'){result();$('vh').focus({preventScroll:true})}},2200)}
+function result(){
+  const m=R.wait?0:R.total>=72?1:R.total>=60?0:-1,[h,p]=R.wait?['Chef Blaze is tasting…','The kitchen has gone very quiet.']:verdictText(R);
+  $('vart').innerHTML=`<g transform="translate(210 165) scale(1.08)">${chef(m,R.wait?4:m<0?-5:0)}</g><rect y="318" width="420" height="62" fill="#7a3b22"/><rect y="318" width="420" height="8" fill="#a45633"/>${plate(210,318,1.35,`<g>${['pasta','jollof','curry'].includes(S.dish)&&S.water>60?`<ellipse rx="66" ry="21" fill="${liquidCol()}"/>`:''}${foodArt(46,13,.62,30)}</g>`)}`;
+  $('score').innerHTML=R.wait?'?':R.total+'<small> / 100</small>';$('vh').textContent=h;$('vp').textContent=p+(R.wait||!R.nb||R.total<45?'':' New personal best.');
+  $('vbody').hidden=R.wait;
+  const L={done:['Cooked right',30],salt:['Salt',20],bal:['Flavour balance',20],tech:['Technique',20],dish:['True to the dish',10]};
+  $('bars').innerHTML=Object.entries(L).map(([k,[n,x]])=>`<div class="bar${R.c[k]/x<.6?' low':''}"><div><span>${n}</span><span>${R.c[k]} / ${x}</span></div><i><b style="width:${R.c[k]/x*100}%"></b></i></div>`).join('')+(R.capped?`<p style="margin-bottom:12px"><b>Capped at ${R.capped}.</b> One mistake was serious enough to limit the whole plate.</p>`:'');
+  $('notes').innerHTML=R.notes.map(n=>`<div class="note${n.p?'':' ok'}"><span class="big">${n.p?'−'+n.p:'Nice'}</span><div><b>${n.what}</b><p>${n.why}</p>${n.fix?`<p><b style="display:inline">Next time:</b> ${n.fix}</p>`:''}</div></div>`).join('');
+  $('vlog').innerHTML=S.log.map(logRow).join('');
+}
+
+/* ---------- sound: filtered noise for the sizzle ---------- */
+let ac,gain,sound=false;
+function sizzle(){if(!gain)return;let v=0;if(sound&&view==='kitchen'&&S&&S.speed&&S.knob&&(S.items.length||S.water))v=wet()?(S.T>90?.03:0):clamp((S.T-95)/900,0,.12);gain.gain.setTargetAtTime(v,ac.currentTime,.2)}
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.d)start(d.d);else if(d.add){add(d.add);ui()}else if(d.g){group=d.g;$('find').value='';shelf()}else if(d.sp){S.speed=+d.sp;ui()}});
+const on=(i,f)=>$(i).addEventListener('click',()=>{f();ui()});
+on('stir',turn);on('taste',taste);on('rest',rest);
+on('lid',()=>{S.lid=!S.lid;log(S.lid?'Lid on':'Lid off');say(S.lid?'Lid’s on.':'Lid’s off.','lid')});
+on('undo',()=>{if(undo){const sp=S.speed;S=JSON.parse(undo);S.speed=sp;undo=null;say('Fine. Back to just before you added that. Real kitchens aren’t so kind.')}});
+on('skip',()=>{for(let i=0;i<60;i++)step()});
+on('serve',serve);
+on('again',()=>{clearTimeout(timer);start(S.dish)});on('other',()=>{clearTimeout(timer);show('menu');scrollTo(0,0)});on('quit',()=>{show('menu');scrollTo(0,0)});
+on('unit',()=>{F=!F;mem.set('f',F);unit();if(view==='verdict')R={...judge(),nb:R.nb,wait:R.wait};if(view!=='kitchen')show(view);else{sigs={};$('guide').innerHTML=D[S.dish].g().map(x=>`<li>${x}</li>`).join('')}});
+const unit=()=>$('unit').textContent=F?'Use °C':'Use °F';
+on('snd',()=>{sound=!sound;$('snd').setAttribute('aria-pressed',sound);if(sound&&!ac)try{ac=new AudioContext();const B=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),c=B.getChannelData(0);for(let i=0;i<c.length;i++)c[i]=(Math.random()*2-1)*(Math.random()<.02?1:.35);const s=ac.createBufferSource(),f=ac.createBiquadFilter();s.buffer=B;s.loop=true;f.type='highpass';f.frequency.value=2500;gain=ac.createGain();gain.gain.value=0;s.connect(f).connect(gain).connect(ac.destination);s.start()}catch{}sizzle()});
+$('heat').addEventListener('input',e=>{S.knob=+e.target.value;S.rested=S.rested&&!S.knob;ui()});
+$('heat').addEventListener('change',()=>{log('Heat to '+hname(S.knob).toLowerCase());ui()});
+$('find').addEventListener('input',shelf);
+
+let last=performance.now(),bank=0;
+setInterval(()=>{const n=performance.now(),dt=Math.min(n-last,500)/1000;last=n;sizzle();
+  if(view!=='kitchen'||!S.speed||document.hidden||(!S.t&&!S.knob))return;
+  bank+=dt*S.speed;const k=Math.floor(bank);bank-=k;for(let i=0;i<k;i++)step();ui()},100);
+
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({S,view,R:R&&{...R,wait:false}}));
+function boot(d){unit();if(d?.S&&d.view!=='menu'){S=d.S;R=d.R;show(d.view)}else show('menu')}
+hot?.ready?hot.ready(boot):boot(hot?.data);
+</script>
+</body>
+</html>
